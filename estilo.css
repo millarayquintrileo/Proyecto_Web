@@ -938,3 +938,34 @@ body.pagina-interna {
     height: 130px;
   }
 }
+/* ===== INSIGNIAS DE EDAD EN CARRUSELES DEL CATÁLOGO ===== */
+.tarjeta-catalogo {
+  position: relative;
+}
+
+.badge-edad {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  font-weight: bold;
+  border-radius: 5px;
+  border: 2px solid #000;
+  z-index: 5;
+}
+
+.badge-18 {
+  background-color: var(--rojo);
+  color: #fff;
+}
+
+.badge-14 {
+  background-color: var(--dorado);
+  color: #000;
+}
+
+.badge-te {
+  background-color: #1f7a38;
+  color: #fff;
+}

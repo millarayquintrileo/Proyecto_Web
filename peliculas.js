@@ -47,7 +47,7 @@ const PELICULAS = [ // Creación del arreglo donded estarán todas las película
     generos: ["accion", "fantasia"],
     edad: 0,
     poster: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTInhuhM21Hzxh9XVoxB6uK_BqJzFeYWPBJHsHsItJdlw&s=10",
-    trailer: "https://www.youtube.com/watch?v=hEJnMQG9ev8",
+    trailer: "https://www.youtube.com/watch?v=woHTUsl66BY",
     imdb: "https://www.imdb.com/es/title/tt1392190/",
     sinopsis: "Max Rockatansky, un expolicía de carreteras que deambula por un páramo desértico en vehículos modificados mientras intenta sobrevivir a la violencia y al colapso de la civilización."
   },

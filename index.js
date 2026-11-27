@@ -6,9 +6,40 @@
     const selectGenero = document.getElementById('selectGenero');
     const tarjetaPeli = document.querySelectorAll('.tarjeta'); // Permite seleccionar varios elementos 
 
+    function normalizar(texto){  // Permite quitar tildes para facilitar la búsqueda 
+      return (texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+ // 1. DIBUJAR TARJETAS DEL CARRUSEL PRINCIPAL DESDE peliculas.js
+  function cargarCarruselPrincipal() {
+  if (!carrusel || typeof PELICULAS === "undefined") return;
+  carrusel.innerHTML = "";
+
+  PELICULAS.forEach(peli => {
+    const a = document.createElement("a");
+    a.className = "tarjeta";
+    // Apunta a la plantilla única pasando el id
+    a.href = `pelicula.html?id=${peli.id}`;
+    a.setAttribute("data-titulo", normalizar(peli.titulo));
+    a.setAttribute("data-genero", peli.generos.join(" ").toLowerCase());
+
+    const img = document.createElement("img");
+    img.src = peli.poster;
+    img.alt = "Portada de " + peli.titulo;
+    img.loading = "lazy";
+
+    const span = document.createElement("span");
+    span.textContent = `${peli.titulo} (${peli.anio})`;
+
+    a.append(img, span);
+    carrusel.appendChild(a);
+  });
+}
+cargarCarruselPrincipal();
+
     function filtrarPeliculas(){
       const texto = inputBusqueda ? inputBusqueda.value.toLowerCase().trim(): ""; // Obtiene los filtros de búsqueda, eliminanod espacios en blanco al prinipio y al final
       const genero = selectGenero ? selectGenero.value.toLowerCase(): "todos"; // Permite que al escribir por ejemplo SHREK, shrek, Shrek, etc, funcione de igual manera
+      const tarjetaPeli = document.querySelectorAll("#carrusel .tarjeta");
 
       tarjetaPeli.forEach(tarjeta => { // Revisa cada tarjeta de película, recorre todas las tarjetas de a una
         const titulo = tarjeta.getAttribute("data-titulo") ? tarjeta.getAttribute("data-titulo").toLowerCase(): ""; // Bysca el atributo data-titulo y obtiene su contenido
@@ -88,34 +119,23 @@
     const NOTA_MINIMA = 3;                                    // el 2.º carrusel solo incluye películas con promedio de 3 estrellas o más
     const GENERO_TOP = "terror";                              // ← género del 3.º carrusel (ej: "accion", "comedia", "fantasia"...)
     const NOMBRE_GENERO = "terror";                           // ← cómo se escribe ese género en el título
+    const todas = JSON.parse(localStorage.getItem("resenas") || "{}");
 
-    // 1. Lee las películas desde las tarjetas del primer carrusel (así no hay que repetir datos)
-    const base = Array.from(document.querySelectorAll("#carrusel .tarjeta")).map(t => ({ // una ficha de datos por tarjeta
-      href: t.getAttribute("href"),                           // archivo de la película, ej: "shrek.html"
-      titulo: t.querySelector("span").textContent.trim(),     // nombre y año
-      img: t.querySelector("img").getAttribute("src"),        // dirección del afiche
-      generos: (t.getAttribute("data-genero") || "").split(" ").filter(Boolean) // géneros como lista, ej: ["fantasia","comedia"]
-    }));
-
-    // 2. Lee las reseñas guardadas por las fichas
-    const todas = JSON.parse(localStorage.getItem("resenas") || "{}"); // reseñas agrupadas por película
-    const fichas = JSON.parse(localStorage.getItem("fichas") || "{}"); // qué archivo corresponde a cada película (lo anota resenas.js)
-    const limpiar = s => s.toLowerCase().replace(/[^a-z0-9]/g, ""); // deja solo letras y números, para comparar nombres
-
-    function claveDe(href) {                                  // busca con qué nombre se guardaron las reseñas de este archivo
-      const exacta = Object.keys(fichas).find(k => fichas[k] === href); // 1.º: por el registro exacto
-      if (exacta) return exacta;                              // si lo encontró, listo
-      const h = limpiar(href.replace(".html", ""));           // 2.º: por parecido entre el nombre del archivo y el nombre guardado
-      return Object.keys(todas).find(k => { const n = limpiar(k); return n === h || (n.length >= 5 && h.includes(n)); });
-    }
-
-    base.forEach(p => {                                       // calcula la nota de cada película
-      const notas = (todas[claveDe(p.href)] || []).filter(r => r.estrellas > 0).map(r => r.estrellas); // estrellas de sus reseñas
-      p.cantidad = notas.length;                              // cuántas reseñas con estrellas tiene
-      p.promedio = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : 0; // promedio (0 si no tiene)
-    });
-
-    const porNota = (a, b) => b.promedio - a.promedio || b.cantidad - a.cantidad; // mayor promedio primero; si empatan, más reseñas primero
+    // Calcula promedio y cantidad de reseñas usando directamente el id de cada película
+  const base = PELICULAS.map(p => {
+    const resenasPeli = todas[p.id] || [];
+    const notas = resenasPeli.filter(r => r.estrellas > 0).map(r => r.estrellas);
+    return {
+      id: p.id,
+      href: `pelicula.html?id=${p.id}`,
+      titulo: `${p.titulo} (${p.anio})`,
+      img: p.poster,
+      generos: p.generos,
+      cantidad: notas.length,
+      promedio: notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : 0
+    };
+  });
+  const porNota = (a, b) => b.promedio - a.promedio || b.cantidad - a.cantidad;
 
     // 3. Dibuja un carrusel dentro de una caja
     function dibujar(idCaja, lista, vacio) {                  // idCaja = dónde va, lista = películas, vacio = mensaje si no hay

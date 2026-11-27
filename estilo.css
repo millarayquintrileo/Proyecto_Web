@@ -969,3 +969,31 @@ body.pagina-interna {
   background-color: #1f7a38;
   color: #fff;
 }
+
+/* ===== BOTÓN AÑADIR A FAVORITOS ===== */
+.btn-favorito {
+  background: transparent;
+  border: 1px solid var(--dorado, #d4af37);
+  color: var(--dorado, #d4af37);
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: bold;
+  margin-bottom: 10px;
+  transition: all 0.2s ease;
+}
+
+.btn-favorito:hover:not(:disabled) {
+  background: rgba(212, 175, 55, 0.15);
+}
+
+.btn-favorito.activo {
+  background: var(--dorado, #d4af37);
+  color: #111;
+}
+
+.btn-favorito:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

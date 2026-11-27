@@ -24,14 +24,15 @@
     <section class="ficha">
       <img id="posterPeli" src="" alt="Portada">
       <p>Califica esta película:</p>
-       <form class="star-rating"> <!-- Conserva las cinco estrellas de tu diseño. -->
+       <div class="star-rating"> <!-- Conserva las cinco estrellas de tu diseño. -->
         <input type="radio" id="star5" name="rating" value="5"><label for="star5">★</label> <!-- Estrella de 5 punto(s). -->
         <input type="radio" id="star4" name="rating" value="4"><label for="star4">★</label> <!-- Estrella de 4 punto(s). -->
         <input type="radio" id="star3" name="rating" value="3"><label for="star3">★</label> <!-- Estrella de 3 punto(s). -->
         <input type="radio" id="star2" name="rating" value="2"><label for="star2">★</label> <!-- Estrella de 2 punto(s). -->
         <input type="radio" id="star1" name="rating" value="1"><label for="star1">★</label> <!-- Estrella de 1 punto(s). -->
       </div>
-      <div class="ver-ahora">
+      <div class="ver-ahora" style="display: flex; flex-direction: column; gap: 16px; margin-top: 14px;">
+        <button type = "button" id="botonFavorito" class="boton-favorito">❤ Añadir a favoritos</button>
         <a id="linkImdb" href="#" target="_blank" rel="noopener">Ver en IMDb</a>
       </div>
     </section>
@@ -102,6 +103,55 @@
     document.getElementById("iframeTrailer").src = peliActual.trailer || "";
     document.getElementById("textoSinopsis").textContent = peliActual.sinopsis;
     document.getElementById("linkImdb").href = peliActual.imdb || "#";
+
+    const botonFavorito = document.getElementById("botonFavorito");
+    const usuarioActivo = localStorage.getItem("sesion"); // Obtiene el usuario actual
+
+    function obtenerFavoritosUsuario() {
+      if (!usuarioActivo) return [];
+      const todosFavoritos = JSON.parse(localStorage.getItem("favoritos_cinebit") || "{}");
+      return todosFavoritos[usuarioActivo] || []; // Devuelve los IDs de películas del usuario
+    }
+
+    function actualizarBotonFavorito() { // Actualizará el texto y lo visual del botón si es que la película ya fue añadida a favoritos
+      if (!botonFavorito) return;
+      if (!usuarioActivo) {
+        botonFavorito.textContent = "❤ Inicia sesión para guardar";
+        botonFavorito.disabled = true; // Desactiva el botón si no hay inición sesiada
+        return;
+      }
+
+      const listaFavs = obtenerFavoritosUsuario();
+      const esFavorita = listaFavs.includes(peliActual.id); // Comprueba si el ID actual está en la lista
+
+      if (esFavorita) {
+        botonFavorito.textContent = "❤ En tus favoritos";
+        botonFavorito.classList.add("activo");
+      } else {
+        botonFavorito.textContent = "♡ Añadir a favoritos";
+        botonFavorito.classList.remove("activo");
+      }
+    }
+    if (botonFavorito) { // Agrega o quita la película 
+      botonFavorito.addEventListener("click", () => {
+        if (!usuarioActivo) return;
+
+        const todosFavoritos = JSON.parse(localStorage.getItem("favoritos_cinebit") || "{}");
+        const listaFavs = todosFavoritos[usuarioActivo] || [];
+        const indice = listaFavs.indexOf(peliActual.id);
+
+        if (indice === -1) {
+          listaFavs.push(peliActual.id);
+        } else {
+          listaFavs.splice(indice, 1)
+        }
+        todosFavoritos[usuarioActivo] = listaFavs; // Actualiza el arreglo del usuario
+        localStorage.setItem("favoritos_cinebit", JSON.stringify(todosFavoritos));
+        actualizarBotonFavorito();
+      });
+
+      actualizarBotonFavorito(); // Ejecuta la verificación al cargar la página
+    }  
   </script>
 
   <!-- 3. Script de reseñas y bloqueo por edad -->

@@ -32,9 +32,19 @@
     </div>
   </main>
 
+  <script src ="filtros.js"></script> <!-- Se importa filtros.js para reutilziar la función de validarFechaNacimiento -->
   <script>
     const formRegistro = document.getElementById("formRegistro"); // Busca el archivo HTML a través de un identifiacdor y lo guarda en una variable
     const msg = document.getElementById("mensaje");  // Permite mostrar mensajes ya sean de error o exíto
+    const inputUsuario = document.getElementById("usuario");
+    const inputClave = document.getElementById("clave");
+    const inputFecha = document.getElementById("fechaNac");
+
+    function reemplazarEspacios(e){
+      e.target.value = e.target.value.replace(/\s+/g, "_"); // Detecta los espacios en blanco y los reemplaza por la barrita baja
+    }
+    if(inputUsuario) inputUsuario.addEventListener("input", reemplazarEspacios);
+    if (inputClave) inputClave.addEventListener("input", reemplazarEspacios); 
 
     if (formRegistro){ // Comprueba que existe el formulario de registro
       formRegistro.onsubmit = (e) => { // Define la acción que se ejecutará al enviar el formulario después de presionar el boón de registro
@@ -47,6 +57,20 @@
 
         if (!u || !c || !f){ // Verifica que todos los campos requeridos estén rellenados
           if (msg) msg.textContent = "Completa todos los campos"; // En caso de que no lo estén, se muestra el mensaje
+          return;
+        }
+        if(u.length < 6 || u.length > 20){ // Valida la longitud mínima y máxima de usuario 
+          msg.textContent = "Debe de tener entre 6 y 20 caracteres."
+          return;
+        }
+        if(c.length < 6 || c.length > 20){ // Valida la longitud mínima y máxima de la connstraseña
+          msg.textContent = "Debe de tener entre 6 y 20 caracteres."
+          return;
+        }
+
+        const validacionFecha = validarFechaNacimiento(f); // Validación de la fecha de nacimiento coherente
+        if (!validacionFecha.valida) {
+            msg.textContent = validacionFecha.mensaje;
           return;
         }
 

@@ -1,5 +1,34 @@
 // CONTROL RESTRICCIÓN DE EDAD PARA LAS PELÍCULAS
 
+function validarFechaNacimiento(fechaNacStr) { // Se valida que la fecha de nacimiento registrada sea real; no futura, con un mínimo de 5 años y máximo de 100
+  if (!fechaNacStr) {
+    return { valida: false, mensaje: "Debes ingresar tu fecha de nacimiento." };
+  }
+
+  const nac = new Date(fechaNacStr + "T00:00:00"); 
+  if (isNaN(nac.getTime())) {
+    return { valida: false, mensaje: "La fecha ingresada no es válida." };
+  }
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+
+  if (nac > hoy) {
+    return { valida: false, mensaje: "Fecha de nacimiento inválida." };
+  }
+  let edad = hoy.getFullYear() - nac.getFullYear();
+  const mes = hoy.getMonth() - nac.getMonth();
+  if (mes < 0 || (mes === 0 && hoy.getDate() < nac.getDate())) {
+    edad--;
+  }
+  if (edad < 5) {
+    return { valida: false, mensaje: "Fecha de nacimiento inválida." };
+  }
+  if (edad > 100) {
+    return { valida: false, mensaje: "Fecga de nacimiento inválida." };
+  }
+  return { valida: true, edad };
+}
+
 function calcularEdadUsuario() {
   const fechaNacStr = localStorage.getItem("userBirthdate"); // Obtiene la fecha de nacimiento del usuario
   if (!fechaNacStr) return 0; // Verifica si no hay fecha guardada o si el valor está vacío. Si no existe una fecha, se considera que la edad es cero

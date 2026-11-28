@@ -9,7 +9,7 @@
 </head>
 <body class="pagina-interna">
 
-  <!-- Botón fijo para volver -->
+  / Botón fijo para volver /
   <a class="volver-inicio-superior" href="index.html" aria-label="Volver a la página principal">
     <span aria-hidden="true">←</span>Inicio
   </a>
@@ -19,12 +19,13 @@
     <p id="subtituloCabecera"></p>
   </header>
 
-  <main class="detalle-pelicula">
-    <!-- Columna 1: Portada, estrellas e IMDb -->
+  <p id="errorFicha" role="alert" hidden></p>
+  <main class="detalle-pelicula" hidden>
+    / Columna 1, bloque de la izquierda: Portada, estrellas e IMDb /
     <section class="ficha">
       <img id="posterPeli" src="" alt="Portada">
       <p>Califica esta película:</p>
-       <div class="star-rating"> <!-- Conserva las cinco estrellas de tu diseño. -->
+       <div class="star-rating"> /estrellas/
         <input type="radio" id="star5" name="rating" value="5"><label for="star5">★</label> <!-- Estrella de 5 punto(s). -->
         <input type="radio" id="star4" name="rating" value="4"><label for="star4">★</label> <!-- Estrella de 4 punto(s). -->
         <input type="radio" id="star3" name="rating" value="3"><label for="star3">★</label> <!-- Estrella de 3 punto(s). -->
@@ -37,7 +38,7 @@
       </div>
     </section>
 
-    <!-- Columna 2: Tráiler y Sinopsis (siempre visibles sin importar la edad) -->
+    / Columna 2: Tráiler y Sinopsis (siempre visibles sin importar la edad :b) /
     <section class="panel-trailer">
       <h2>Tráiler Oficial</h2>
       <div class="video-responsive">
@@ -49,11 +50,11 @@
       </div>
     </section>
 
-    <!-- Columna 3: Reseñas con el contenedor de filtro de edad -->
+    /Columna 3: Reseñas con el contenedor de filtro de edad /
     <section class="resenas" id="filtro-edad-contenedor" data-edad="0" style="position: relative;">
       <h2>Reseñas de la comunidad</h2>
 
-      <!-- Capa de bloqueo visual por edad (la controla tu resenas.js) -->
+      / Capa de bloqueo visual por edad (la controla resenas.js) /
       <div id="overlayOjo" class="overlay-ojo oculto">
         <p><strong>Contenido restringido por edad</strong></p>
         <p class="advertencia-contenido">Las reseñas de esta película están ocultas porque superan tu clasificación de edad.</p>
@@ -75,14 +76,29 @@
     <p>Películas épicas 2026</p>
   </footer>
 
-  <!-- 1. Catálogo de datos -->
+  / Catálogo de datos /
   <script src="peliculas.js"></script>
 
-  <!-- 2. Rellenamos esta ficha ANTES de ejecutar resenas.js -->
+  / 2. Rellenamos esta ficha ANTES de ejecutar resenas.js /
   <script>
+    (() => {
+    function mostrarErrorFicha(mensaje) {
+      document.getElementById("tituloCabecera").textContent = "No se pudo cargar la película";
+      const aviso = document.getElementById("errorFicha");
+      aviso.textContent = mensaje;
+      aviso.hidden = false;
+    }
+    if (typeof PELICULAS === "undefined" || !Array.isArray(PELICULAS)) {
+      mostrarErrorFicha("No se encontró el catálogo. Revisa que peliculas.js esté en la misma carpeta y correctamente publicado.");
+      return;
+    }
     const params = new URLSearchParams(window.location.search);
     const idBuscado = params.get("id");
-    const peliActual = PELICULAS.find(p => p.id === idBuscado) || PELICULAS[0];
+    const peliActual = PELICULAS.find(p => p.id === idBuscado);
+    if (!peliActual) {
+      mostrarErrorFicha("La película solicitada no existe. Regresa al inicio y selecciona otra.");
+      return;
+    }
 
     // Configura los atributos que resenas.js necesita para guardar reseñas y bloquear por edad
     document.body.dataset.pelicula = peliActual.id;
@@ -100,7 +116,20 @@
     img.src = peliActual.poster;
     img.alt = "Portada de " + peliActual.titulo;
 
-    document.getElementById("iframeTrailer").src = peliActual.trailer || "";
+    // Convierte enlaces de YouTube normales al formato compatible con iframe.
+    const iframe = document.getElementById("iframeTrailer");
+    try {
+      const trailer = new URL(peliActual.trailer);
+      const videoId = trailer.hostname === "youtu.be" ? trailer.pathname.slice(1) :
+        ["www.youtube.com", "youtube.com", "m.youtube.com"].includes(trailer.hostname) ?
+          (trailer.searchParams.get("v") || trailer.pathname.match(/^\/embed\/([^/]+)$/)?.[1]) : null;
+      if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw new Error("Tráiler no disponible");
+      iframe.src = `https://www.youtube.com/embed/${videoId}`;
+    } catch {
+      const mensaje = document.createElement("p");
+      mensaje.textContent = "Tráiler no disponible.";
+      iframe.replaceWith(mensaje);
+    }
     document.getElementById("textoSinopsis").textContent = peliActual.sinopsis;
     document.getElementById("linkImdb").href = peliActual.imdb || "#";
 
@@ -152,9 +181,15 @@
 
       actualizarBotonFavorito(); // Ejecuta la verificación al cargar la página
     }  
+    document.querySelector("main.detalle-pelicula").hidden = false;
+    // Carga reseñas solo después de identificar y rellenar una película válida.
+    const scriptResenas = document.createElement("script");
+    scriptResenas.src = "resenas.js";
+    scriptResenas.onerror = () => {
+      document.getElementById("listaResenas").textContent = "No fue posible cargar las reseñas.";
+    };
+    document.body.append(scriptResenas);
+    })();
   </script>
-
-  <!-- 3. Script de reseñas y bloqueo por edad -->
-  <script src="resenas.js"></script>
 </body>
 </html>

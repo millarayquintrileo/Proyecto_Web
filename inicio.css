@@ -1,0 +1,119 @@
+/* ===== CINEBIT: NUEVA PÁGINA DE INICIO =====
+   Este archivo complementa estilo.css. No modifica las demás páginas. */
+.pagina-inicio .cabecera, .pagina-inicio .barra, .pagina-inicio footer {
+  max-width: 1600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.pagina-inicio .cabecera { padding-top: 46px; }
+.pagina-inicio .barra {
+  align-items: stretch;
+  padding: 12px;
+  background: var(--rojo-oscuro);
+  border: 2px solid #000;
+  border-radius: 9px;
+  margin-bottom: 18px;
+}
+.pagina-inicio .barra input { flex: 1 1 220px; min-width: 0; }
+.pagina-inicio .barra select { flex: 0 1 220px; min-width: 0; }
+.pagina-inicio .boton-catalogo {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 10px 18px;
+  border: 2px solid var(--dorado); border-radius: 8px;
+  background: linear-gradient(135deg, var(--rojo), #4a0808);
+  color: var(--dorado); text-decoration: none; font-weight: 700;
+  box-shadow: 0 3px 0 #260606; transition: background .2s, color .2s, transform .2s;
+}
+.pagina-inicio .boton-catalogo:hover, .pagina-inicio .boton-catalogo:focus-visible {
+  background: var(--dorado); color: #260606; transform: translateY(-2px);
+}
+.catalogo-flecha { font-size: 1.4em; line-height: 1; }
+/* Izquierda 19%, centro flexible y derecha 23% aproximadamente. */
+.pagina-inicio .inicio-layout {
+  display: grid; grid-template-columns: minmax(155px, 1fr) minmax(0, 3.25fr) minmax(195px, 1.2fr);
+  gap: 16px; max-width: 1600px; align-items: stretch; text-align: center;
+}
+.inicio-centro, .inicio-lateral, .inicio-bloque { min-width: 0; }
+.inicio-centro { display: flex; flex-direction: column; gap: 14px; }
+.inicio-lateral, .inicio-bloque {
+  background: var(--rojo-oscuro); border: 2px solid #682323;
+  border-radius: 9px; padding: 16px 12px;
+}
+.inicio-bloque { background: #290b0b; padding: 14px 8px 8px; }
+.inicio-layout h2 {
+  font-size: clamp(.95rem, 1.35vw, 1.25rem); letter-spacing: .7px;
+  color: var(--dorado); margin: 0 0 8px; overflow-wrap: anywhere;
+}
+.inicio-ayuda { color: #e2c9bd; font-size: .82rem; margin: 6px 0 10px; line-height: 1.45; }
+.inicio-ayuda:empty { display: none; }
+/* Dado dibujado en CSS: no requiere descargar imágenes. */
+.dado-cine {
+  width: 76px; height: 76px; margin: 32px auto 24px; position: relative;
+  background: var(--crema); border-radius: 15px; transform: rotate(12deg);
+  box-shadow: 5px 7px 0 #b89c8b;
+}
+.dado-cine i { position: absolute; width: 11px; height: 11px; background: var(--rojo); border-radius: 50%; }
+.dado-cine i:nth-child(1) { top: 14px; left: 14px; }
+.dado-cine i:nth-child(2) { top: 14px; right: 14px; }
+.dado-cine i:nth-child(3) { top: 32px; left: 32px; }
+.dado-cine i:nth-child(4) { bottom: 14px; left: 14px; }
+.dado-cine i:nth-child(5) { bottom: 14px; right: 14px; }
+.inicio-aleatoria > p { font-size: .9rem; line-height: 1.5; }
+.pagina-inicio .boton-aleatoria {
+  width: 100%; background: var(--dorado); color: #350707;
+  border: 2px solid var(--dorado); padding: 12px 8px; border-radius: 8px;
+  font-size: .94rem; transition: transform .2s, box-shadow .2s;
+}
+.pagina-inicio .boton-aleatoria:hover { transform: translateY(-2px); box-shadow: 0 4px 12px #0008; }
+.pagina-inicio .boton-aleatoria:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+/* Los pósteres se mantienen en una sola fila horizontal por carrusel. */
+.inicio-centro .carrusel-caja { gap: 5px; min-width: 0; }
+.inicio-centro .carrusel { min-width: 0; gap: 9px; padding: 7px 4px 10px; align-items: stretch; scroll-snap-type: x proximity; }
+.inicio-centro .tarjeta {
+  flex: 0 0 calc((100% - 27px) / 4); min-width: 100px;
+  border: 2px solid #080202; border-radius: 5px; padding: 5px;
+  display: flex; flex-direction: column; align-items: stretch; scroll-snap-align: start;
+  transition: transform .2s, border-color .2s;
+}
+.inicio-centro .tarjeta:hover { transform: translateY(-3px); border-color: var(--dorado); }
+.inicio-centro .tarjeta img { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; background: #170505; border-radius: 2px; }
+.inicio-centro .tarjeta .inicio-titulo-peli { font-size: .78rem; line-height: 1.3; overflow-wrap: anywhere; }
+.inicio-centro .tarjeta .inicio-generos { font-size: .66rem; font-weight: 400; color: #dcc2b6; line-height: 1.3; }
+.inicio-centro .tarjeta .nota-media { margin-top: auto; padding-top: 7px; font-size: .72rem; line-height: 1.4; }
+.inicio-estrellas { color: var(--dorado); letter-spacing: 1px; }
+.inicio-estrellas .apagadas { color: #a88b82; }
+.inicio-centro .tarjeta .inicio-estrellas, .inicio-centro .tarjeta .inicio-estrellas span { display: inline; margin: 0; }
+.inicio-centro .flecha { flex: 0 0 auto; padding: 4px 7px; font-size: 1.3rem; border-radius: 5px; }
+.inicio-vacio { width: 100%; padding: 14px 8px; color: #e2c9bd; font-size: .85rem; margin: 0; }
+/* Reseñas de usuarios: tarjetas discretas para que el catálogo sea protagonista. */
+.inicio-lista-resenas { display: grid; gap: 11px; text-align: left; }
+.inicio-resena {
+  background: #260b0b; border: 1px solid #682323; border-radius: 6px;
+  padding: 11px; overflow-wrap: anywhere;
+}
+.inicio-resena a { display: block; font-weight: 700; font-size: .9rem; color: var(--crema); text-decoration: none; }
+.inicio-resena a:hover { color: var(--dorado); text-decoration: underline; }
+.inicio-resena .inicio-estrellas { display: block; margin: 5px 0; }
+.inicio-resena p { margin: 6px 0; font-size: .8rem; line-height: 1.45; white-space: pre-wrap; }
+.inicio-resena small { color: #dfbfb4; font-size: .72rem; }
+.pagina-inicio :is(a,button,input,select,summary):focus-visible { outline: 2px solid var(--dorado); outline-offset: 3px; }
+@media (max-width: 1100px) {
+  .pagina-inicio .inicio-layout { grid-template-columns: minmax(145px,.9fr) minmax(0,2.8fr) minmax(170px,1.1fr); gap: 10px; }
+  .inicio-centro .tarjeta { flex-basis: calc((100% - 18px) / 3); }
+}
+@media (max-width: 850px) {
+  .pagina-inicio .inicio-layout { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .inicio-centro { grid-column: 1 / -1; grid-row: 1; }
+  .inicio-centro .tarjeta { flex-basis: calc((100% - 27px) / 4); }
+}
+@media (max-width: 600px) {
+  .pagina-inicio .inicio-layout { grid-template-columns: minmax(0,1fr); }
+  .inicio-centro { grid-column: 1; }
+  .inicio-centro .tarjeta { flex-basis: calc((100% - 9px) / 2); }
+  .pagina-inicio .barra > * { flex: 1 1 100%; width: 100%; }
+  .inicio-lateral { padding: 14px; }
+  .pagina-inicio .cabecera { padding-top: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pagina-inicio *, .pagina-inicio *::before, .pagina-inicio *::after { scroll-behavior: auto !important; transition: none !important; }
+}

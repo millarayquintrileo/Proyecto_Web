@@ -1,180 +1,195 @@
-    const carrusel = document.getElementById("carrusel");     // guarda el carrusel en una variable
-    document.getElementById("izq").onclick = () => carrusel.scrollBy(-280, 0); // flecha izq: mueve 280px a la izquierda
-    document.getElementById("der").onclick = () => carrusel.scrollBy(280, 0);  // flecha der: mueve 280px a la derecha
-    //Obtener elementos a través de un identificador
-    const inputBusqueda = document.getElementById('inputBusqueda');
-    const selectGenero = document.getElementById('selectGenero');
-    const tarjetaPeli = document.querySelectorAll('.tarjeta'); // Permite seleccionar varios elementos 
+// CINEBIT: inicio, carruseles, búsqueda y recomendaciones.
+// Utiliza el catálogo de peliculas.js y las reseñas actuales de localStorage.
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const peliculas = typeof PELICULAS !== 'undefined' ? PELICULAS : [];
+  const normalizar = texto => String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const enlace = p => 'pelicula.html?id=' + encodeURIComponent(p.id);
+  const nombresGeneros = {accion:'Acción', animacion:'Animación', aventura:'Aventura', cienciaficcion:'Ciencia ficción', comedia:'Comedia', drama:'Drama', fantasia:'Fantasía', musical:'Musical', romance:'Romance', suspenso:'Suspenso', terror:'Terror'};
 
-    function normalizar(texto){  // Permite quitar tildes para facilitar la búsqueda 
-      return (texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  function leer(clave) {
+    try { return JSON.parse(localStorage.getItem(clave) || '{}') || {}; }
+    catch { return {}; }
+  }
+  function lista(valor) { return Array.isArray(valor) ? valor : []; }
+  function nota(r) {
+    const n = Number(r.estrellas);
+    return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 0;
+  }
+  function resenasDe(todas, id) {
+    return lista(todas[id]).filter(r => r && !r.eliminada && !r.oculta && r.estado !== 'eliminada' && r.estado !== 'oculta');
+  }
+  function edadActual() {
+    const sesion = localStorage.getItem('sesion');
+    if (!sesion) return 0; // invitados: solo reseñas aptas para todo espectador
+    const f = localStorage.getItem('userBirthdate') || leer('usuarios')[sesion]?.fechaNacimiento;
+    if (!f) return 0;
+    const nac = new Date(f.includes('T') ? f : f + 'T00:00:00');
+    const hoy = new Date();
+    if (isNaN(nac.getTime()) || nac > hoy) return 0;
+    let edad = hoy.getFullYear() - nac.getFullYear();
+    if (hoy.getMonth() < nac.getMonth() || (hoy.getMonth() === nac.getMonth() && hoy.getDate() < nac.getDate())) edad--;
+    return edad;
+  }
+  function estadisticas() {
+    const todas = leer('resenas');
+    return peliculas.map(p => {
+      const resenas = resenasDe(todas, p.id);
+      const notas = resenas.map(nota).filter(Boolean);
+      return {...p, resenas, cantidad: resenas.length, promedio: notas.length ? notas.reduce((a,b) => a+b,0) / notas.length : null};
+    });
+  }
+  function coincide(p) {
+    const texto = normalizar($('inputBusqueda').value.trim());
+    const genero = $('selectGenero').value;
+    return normalizar(p.titulo + ' ' + p.anio).includes(texto) && (genero === 'todos' || p.generos.includes(genero));
+  }
+  function elemento(tag, clase, texto) {
+    const e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  }
+  function estrellas(valor) {
+    const e = elemento('span', 'inicio-estrellas');
+    const n = Math.max(0, Math.min(5, Math.round(valor || 0)));
+    e.setAttribute('aria-label', valor == null ? 'Sin calificaciones' : valor.toFixed(1) + ' de 5 estrellas');
+    e.append(elemento('span', '', '★'.repeat(n)), elemento('span','apagadas','☆'.repeat(5-n)));
+    return e;
+  }
+  function tarjeta(p) {
+    const a = elemento('a','tarjeta');
+    a.href = enlace(p);
+    const img = elemento('img');
+    img.src = p.poster; img.alt = 'Portada de ' + p.titulo; img.loading = 'lazy';
+    const titulo = elemento('span','inicio-titulo-peli', `${p.titulo} (${p.anio})`);
+    const generos = elemento('span','inicio-generos', p.generos.map(g => nombresGeneros[g] || g).join(' · '));
+    const valoracion = elemento('span','nota-media');
+    valoracion.append(estrellas(p.promedio), elemento('span','',p.promedio == null ? 'Sin calificaciones' : `${p.promedio.toFixed(1)} / 5`));
+    a.append(img, titulo, valoracion, generos);
+    return a;
+  }
+  function dibujarCarrusel(id, pelis, mensaje) {
+    const caja = $(id);
+    caja.replaceChildren();
+    if (!pelis.length) { caja.append(elemento('p','inicio-vacio',mensaje)); return; }
+    const anterior = elemento('button','flecha','‹');
+    const siguiente = elemento('button','flecha','›');
+    anterior.type = siguiente.type = 'button';
+    anterior.setAttribute('aria-label','Desplazar películas a la izquierda');
+    siguiente.setAttribute('aria-label','Desplazar películas a la derecha');
+    const pista = elemento('div','carrusel');
+    pista.tabIndex = 0;
+    pista.setAttribute('aria-label','Carrusel de películas');
+    pelis.forEach(p => pista.append(tarjeta(p)));
+    anterior.onclick = () => pista.scrollBy({left:-Math.max(100,pista.clientWidth * .8)});
+    siguiente.onclick = () => pista.scrollBy({left:Math.max(100,pista.clientWidth * .8)});
+    caja.append(anterior,pista,siguiente);
+  }
+  const porNota = (a,b) => (b.promedio ?? -1) - (a.promedio ?? -1) || b.cantidad - a.cantidad;
+  const porPopularidad = (a,b) => b.cantidad - a.cantidad || porNota(a,b);
+
+  // Recomendaciones sencillas: géneros de favoritos y reseñas propias de 4 o 5 estrellas.
+  function recomendar(base, filtradas) {
+    const usuario = localStorage.getItem('sesion');
+    const favoritos = usuario ? lista(leer('favoritos_cinebit')[usuario]) : [];
+    const gustos = new Map();
+    const conocidas = new Set();
+    base.forEach(p => {
+      const propias = usuario ? p.resenas.filter(r => r.autor === usuario) : [];
+      if (propias.length || favoritos.includes(p.id)) conocidas.add(p.id);
+      const peso = (favoritos.includes(p.id) ? 2 : 0) + (propias.some(r => nota(r) >= 4) ? 1 : 0);
+      if (peso) p.generos.forEach(g => gustos.set(g, (gustos.get(g) || 0) + peso));
+    });
+    const puntuacion = p => p.generos.reduce((s,g) => s + (gustos.get(g) || 0),0);
+    const candidatas = filtradas.filter(p => !conocidas.has(p.id));
+    const afines = candidatas.filter(p => puntuacion(p) > 0).sort((a,b) => puntuacion(b)-puntuacion(a) || porNota(a,b));
+    $('detalleRecomendadas').textContent = afines.length ? 'Según tus géneros favoritos y tus mejores calificaciones.' : 'Explora nuevas películas; tus favoritos y calificaciones ayudarán a personalizar esta sección.';
+    return (afines.length ? afines : [...candidatas].sort(porPopularidad)).slice(0,12);
+  }
+
+  // falta incorporar los likes, por mientras se ordenan por estrellas, sin inventar votos.
+  function likes(r) {
+    if (Array.isArray(r.likes)) return r.likes.length;
+    return typeof r.likes === 'number' && r.likes >= 0 ? r.likes : 0;
+  }
+  function dibujarResenas(base) {
+    const contenedor = $('resenasPopulares');
+    contenedor.replaceChildren();
+    const edad = edadActual();
+    const disponibles = base.filter(p => Number(p.edad || 0) <= edad)
+      .flatMap(p => p.resenas.filter(r => typeof r.texto === 'string' && r.texto.trim()).map(r => ({p,r})));
+    const hayLikes = disponibles.some(({r}) => likes(r) > 0);
+    disponibles.sort((a,b) => likes(b.r)-likes(a.r) || nota(b.r)-nota(a.r));
+    $('detalleResenas').textContent = disponibles.length ? (hayLikes ? 'Las más apoyadas por la comunidad.' : 'Destacadas según sus estrellas.') : '';
+    if (!disponibles.length) {
+      contenedor.append(elemento('p','inicio-vacio','Aún no hay reseñas disponibles. ¡Explora una película y comparte tu opinión!'));
+      return;
     }
- // 1. DIBUJAR TARJETAS DEL CARRUSEL PRINCIPAL DESDE peliculas.js
-  function cargarCarruselPrincipal() {
-  if (!carrusel || typeof PELICULAS === "undefined") return;
-  carrusel.innerHTML = "";
-
-  PELICULAS.forEach(peli => {
-    const a = document.createElement("a");
-    a.className = "tarjeta";
-    // Apunta a la plantilla única pasando el id
-    a.href = `pelicula.html?id=${peli.id}`;
-    a.setAttribute("data-titulo", normalizar(peli.titulo));
-    a.setAttribute("data-genero", peli.generos.join(" ").toLowerCase());
-
-    const img = document.createElement("img");
-    img.src = peli.poster;
-    img.alt = "Portada de " + peli.titulo;
-    img.loading = "lazy";
-
-    const span = document.createElement("span");
-    span.textContent = `${peli.titulo} (${peli.anio})`;
-
-    a.append(img, span);
-    carrusel.appendChild(a);
+    disponibles.slice(0,5).forEach(({p,r}) => {
+      const card = elemento('article','inicio-resena');
+      const a = elemento('a','',p.titulo); a.href = enlace(p);
+      const texto = r.texto.trim();
+      const autor = elemento('small','',`Por ${r.autor || 'Usuario'}${hayLikes ? ' · ♥ ' + likes(r) : ''}`);
+      card.append(a,estrellas(nota(r) || null),elemento('p','',texto.length > 150 ? texto.slice(0,147) + '…' : texto),autor);
+      contenedor.append(card);
+    });
+  }
+  function actualizarInicio() {
+    const base = estadisticas();
+    const visibles = base.filter(coincide);
+    const populares = [...visibles].sort(porPopularidad);
+    const valoradas = visibles.filter(p => p.promedio != null).sort(porNota);
+    $('detallePopulares').textContent = populares.some(p => p.cantidad) ? 'Ordenadas por cantidad de reseñas.' : 'Explora el catálogo mientras llegan las primeras reseñas.';
+    $('detallePositivas').textContent = valoradas.length ? 'Según el promedio de estrellas de la comunidad.' : 'Todavía no hay calificaciones. Estas películas esperan tu opinión.';
+    dibujarCarrusel('cajaPopulares',populares,'No hay películas que coincidan con tu búsqueda.');
+    dibujarCarrusel('cajaPositivas',valoradas.length ? valoradas.slice(0,12) : populares.slice(0,12),'No hay películas disponibles con estos filtros.');
+    dibujarCarrusel('cajaRecomendadas',recomendar(base,visibles),'No hay recomendaciones disponibles con estos filtros.');
+    dibujarResenas(base);
+    $('botonAleatoria').disabled = !visibles.length;
+    $('inicioEstado').textContent = !peliculas.length ? 'No se pudo cargar el catálogo. Revisa peliculas.js.' : !visibles.length ? 'Prueba otro título o género.' : '';
+  }
+  $('inputBusqueda').addEventListener('input',actualizarInicio);
+  $('selectGenero').addEventListener('change',actualizarInicio);
+  $('botonAleatoria').addEventListener('click',() => {
+    const candidatas = peliculas.filter(coincide);
+    if (candidatas.length) window.location.href = enlace(candidatas[Math.floor(Math.random()*candidatas.length)]);
   });
-}
-cargarCarruselPrincipal();
 
-    function filtrarPeliculas(){
-      const texto = inputBusqueda ? inputBusqueda.value.toLowerCase().trim(): ""; // Obtiene los filtros de búsqueda, eliminanod espacios en blanco al prinipio y al final
-      const genero = selectGenero ? selectGenero.value.toLowerCase(): "todos"; // Permite que al escribir por ejemplo SHREK, shrek, Shrek, etc, funcione de igual manera
-      const tarjetaPeli = document.querySelectorAll("#carrusel .tarjeta");
-
-      tarjetaPeli.forEach(tarjeta => { // Revisa cada tarjeta de película, recorre todas las tarjetas de a una
-        const titulo = tarjeta.getAttribute("data-titulo") ? tarjeta.getAttribute("data-titulo").toLowerCase(): ""; // Bysca el atributo data-titulo y obtiene su contenido
-        const generosP = tarjeta.getAttribute("data-genero") ? tarjeta.getAttribute("data-genero").toLocaleLowerCase():""; // Lo mismo que lo anterior pero con el atributo de data-genero
-        const coincideTexto = titulo.includes(texto); // Verifica que la película coincida con la búsqueda
-        const coincideGenero = genero === "todos" || generosP.includes(genero); // Verifica que la película coincida con el género seleccionado, la película coincidirá si el usuario seleccionó por género "todos" o el respectivogénero de la película
-        if(coincideGenero && coincideTexto){ // Si efectivamente la película coincide con la buscada
-          tarjeta.classList.remove("oculto"); // Permite que se muestre, eliminando la parte oculta de la tarjeta en CSS
-        }else{
-          tarjeta.classList.add("oculto"); // Si alguna de las condiciones anteriores no se cumple, se esconde la tarjeta, por lo que las películas que no coincidan con la búsqueda o género seleccionado no aparecerán visualmnete
-        }
-      });
-    }
-    if(inputBusqueda)inputBusqueda.addEventListener("input", filtrarPeliculas); // Permite que las películas se filtren mientras el usurio escribe en la barra de búsqueda, dejando de lado la necesidad de presionar un botón adicional para filtrar
-    if(selectGenero)selectGenero.addEventListener("change", filtrarPeliculas); // Hace lo mismo que lo anterior pero con los géneros de las películas
-
-    const form = document.getElementById("formLogin");        // guarda el formulario
-    const msg = document.getElementById("mensaje");           // guarda el párrafo de mensajes
-    const usuarios = JSON.parse(localStorage.getItem("usuarios") || "{}"); // lee cuentas guardadas en el navegador ({} si no hay)
-
-    function mostrarSesion() {                                // muestra u oculta cosas según haya sesión
-      const actual = localStorage.getItem("sesion");          // ¿quién está conectado?
-      if(form)form.hidden = !!actual;                                 // oculta el formulario si hay sesión
-      const btnPerfil = document.getElementById("perfil");
-      if (btnPerfil)btnPerfil.hidden = !actual;
-      const btnSalir = document.getElementById("salir");
-      if(btnSalir)btnSalir.hidden = !actual; // El botón para cerrar sesión solo se mostrará cuando hay un usuario conectado
-      const tituloLogin = document.getElementById("titulo-login");
-      if (tituloLogin) tituloLogin.textContent = actual ? "Hola, " + actual : "Inicia sesión"; // Cambia el título según el usuario
-      const resumenSesion = document.getElementById("resumenSesion"); // Se muestra el inicio de sesión del usuario
-      if(resumenSesion)resumenSesion.textContent = (actual ? actual : "Iniciar sesión") + " ▾"; // el botón pequeño muestra tu nombre
-    }
-    if(form){
-
-    }
-    form.onsubmit = (e) => {                                  // al pulsar "Entrar"
-      e.preventDefault();                                     // evita que la página se recargue
-      const u = form.usuario.value.trim();                    // usuario escrito
-      const c = form.clave.value; // Obtiene la contraseña escrita
-      const usuarios = JSON.parse(localStorage.getItem("usuarios") || "{}"); // Recupera los usuarios guardados en el navegador
-      const userObj = usuarios[u]; // Busca al usuario ingresado
-      const claveValida = typeof userObj === "object" ? userObj.clave === c : userObj === c; // Comprueba que la contraseña sea correcta
-
-      if(userObj && claveValida){                             // ¿existe y la clave coincide?
-        localStorage.setItem("sesion", u);                    // guarda quién inició sesión
-      const fechaGuardada = typeof userObj === "object" ? userObj.fechaNacimiento : ""; // Si el usuario agregó fecha de nacimiento, queda esa. AGREGAR MANEJO DE UNA FECHA VACÍA PARA EL CALCULO DE EDAD
-      localStorage.setItem("userBirthdate", fechaGuardada); // Guarda la fecha de nacimiento
-      if(msg)msg.textContent = "";                                 // limpia mensajes
-      mostrarSesion();                                      // actualiza la pantalla
-      const sesionCaja = document.getElementById("sesionCaja") // cierra la cajita después de entrar
-      if(sesionCaja)sesionCaja.open = false;
-      }else{
-        if(msg)msg.textContent = "Usuario o contraseña incorrectos"; // Si la clave es incorrecta o el usuario no existe..
-      }
-    };
-
-    const btnSalir = document.getElementById("salir");
-    if(btnSalir){
-      btnSalir.onclick = () => {        // al pulsar "Cerrar sesión"
-      localStorage.removeItem("sesion");                      // borra la sesión
-      localStorage.removeItem("userBirthdate");               // Borra la fecha de nacimiento
-      mostrarSesion();                                        // vuelve a mostrar el formulario
-    };
-    }
-    
-    const btnPerfil = document.getElementById("perfil");
-    if(btnPerfil){
-      btnPerfil.onclick = () => {
-        window.location.href = "user.html";
-      }
-    }
-
-    mostrarSesion();                                          // al abrir la página, revisa si ya había sesión
-
-    // SCRIPT DE LOS RANKINGS (2.º y 3.º carrusel)
-  (function () {                                              // función que se ejecuta sola, así no choca con las variables del otro script
-    const NOTA_MINIMA = 3;                                    // el 2.º carrusel solo incluye películas con promedio de 3 estrellas o más
-    const GENERO_TOP = "terror";                              // ← género del 3.º carrusel (ej: "accion", "comedia", "fantasia"...)
-    const NOMBRE_GENERO = "terror";                           // ← cómo se escribe ese género en el título
-    const todas = JSON.parse(localStorage.getItem("resenas") || "{}");
-
-    // Calcula promedio y cantidad de reseñas usando directamente el id de cada película
-  const base = PELICULAS.map(p => {
-    const resenasPeli = todas[p.id] || [];
-    const notas = resenasPeli.filter(r => r.estrellas > 0).map(r => r.estrellas);
-    return {
-      id: p.id,
-      href: `pelicula.html?id=${p.id}`,
-      titulo: `${p.titulo} (${p.anio})`,
-      img: p.poster,
-      generos: p.generos,
-      cantidad: notas.length,
-      promedio: notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : 0
-    };
-  });
-  const porNota = (a, b) => b.promedio - a.promedio || b.cantidad - a.cantidad;
-
-    // 3. Dibuja un carrusel dentro de una caja
-    function dibujar(idCaja, lista, vacio) {                  // idCaja = dónde va, lista = películas, vacio = mensaje si no hay
-      const caja = document.getElementById(idCaja);           // la caja vacía del HTML
-      if (!lista.length) { caja.className = "mensaje-carrusel"; caja.textContent = vacio; return; } // sin datos: muestra el aviso
-      const izq = document.createElement("button");           // flecha izquierda
-      izq.className = "flecha"; izq.textContent = "‹";        // misma clase y dibujo que el primer carrusel
-      const der = document.createElement("button");           // flecha derecha
-      der.className = "flecha"; der.textContent = "›";        // misma clase y dibujo que el primer carrusel
-      const pista = document.createElement("div");            // la lista horizontal
-      pista.className = "carrusel";                           // reutiliza TU mismo CSS del carrusel
-      lista.forEach((p, i) => {                               // una tarjeta por película (i = posición, empieza en 0)
-        const a = document.createElement("a");                // tarjeta clicable
-        a.className = "tarjeta"; a.href = p.href;             // mismo diseño que las otras tarjetas, lleva a su ficha
-        const img = document.createElement("img");            // afiche
-        img.src = p.img; img.alt = "Portada de " + p.titulo;  // imagen y texto alternativo
-        const t = document.createElement("span");             // título con su puesto
-        t.textContent = (i + 1) + ". " + p.titulo;            // ej: "1. Shrek (2001)"
-        a.append(img, t);                                     // arma la tarjeta
-        if (p.cantidad) {                                     // si tiene reseñas, muestra su nota
-          const n = document.createElement("span");           // línea de la nota
-          n.className = "nota-media";                         // clase del CSS (dorado y pequeño)
-          n.textContent = "★ " + p.promedio.toFixed(1) + " · " + p.cantidad + (p.cantidad === 1 ? " reseña" : " reseñas"); // ej: ★ 4.5 · 2 reseñas
-          a.append(n);                                        // la agrega bajo el título
-        }
-        pista.append(a);                                      // mete la tarjeta en la lista
-      });
-      izq.onclick = () => pista.scrollBy(-280, 0);            // flecha izquierda: 280px a la izquierda
-      der.onclick = () => pista.scrollBy(280, 0);             // flecha derecha: 280px a la derecha
-      caja.append(izq, pista, der);                           // arma el carrusel completo
-    }
-
-    // 4. 2.º carrusel: Top 10 con reseñas más positivas
-    const positivas = base.filter(p => p.cantidad > 0 && p.promedio >= NOTA_MINIMA).sort(porNota).slice(0, 10); // las mejor valoradas
-    document.getElementById("tituloPositivas").textContent = "Top " + (positivas.length || 10) + " películas con reseñas más positivas"; // el número se ajusta si hay menos de 10
-    dibujar("cajaPositivas", positivas, "Aún no hay películas con reseñas positivas (" + NOTA_MINIMA + " estrellas o más). ¡Publica la primera reseña!");
-
-    // 5. 3.º carrusel: Top 10 de un género
-    const delGenero = base.filter(p => p.generos.includes(GENERO_TOP)).sort(porNota).slice(0, 10); // las de ese género, mejor valoradas primero (las sin reseñas quedan al final, en el orden del catálogo)
-    document.getElementById("tituloGenero").textContent = "Top " + (delGenero.length || 10) + " de películas de " + NOMBRE_GENERO; // ej: "Top 5 de películas de terror"
-    dibujar("cajaGenero", delGenero, "Todavía no hay películas de " + NOMBRE_GENERO + " en el catálogo.");
-  })();
+  // Inicio de sesión original (provisional; se migrará al backend con el equipo).
+  const form = $('formLogin');
+  const msg = $('mensaje');
+  function mostrarSesion() {
+    const actual = localStorage.getItem('sesion');
+    form.hidden = !!actual;
+    $('perfil').hidden = !actual;
+    $('salir').hidden = !actual;
+    $('titulo-login').textContent = actual ? 'Hola, ' + actual : 'Inicia sesión';
+    $('resumenSesion').textContent = (actual || 'Iniciar sesión') + ' ▾';
+  }
+  form.onsubmit = e => {
+    e.preventDefault();
+    const u = $('usuario').value.trim();
+    const c = $('clave').value;
+    const usuarios = leer('usuarios');
+    const usuario = Object.prototype.hasOwnProperty.call(usuarios,u) ? usuarios[u] : null;
+    const claveValida = usuario && (typeof usuario === 'object' ? usuario.clave === c : usuario === c);
+    if (claveValida) {
+      localStorage.setItem('sesion',u);
+      localStorage.setItem('userBirthdate',typeof usuario === 'object' ? usuario.fechaNacimiento || '' : '');
+      msg.textContent = '';
+      mostrarSesion(); $('sesionCaja').open = false; actualizarInicio();
+    } else msg.textContent = 'Usuario o contraseña incorrectos';
+  };
+  $('salir').onclick = () => {
+    localStorage.removeItem('sesion'); localStorage.removeItem('userBirthdate');
+    mostrarSesion(); actualizarInicio();
+  };
+  $('perfil').onclick = () => { window.location.href = 'user.html'; };
+  mostrarSesion();
+  actualizarInicio();
+  // Actualización al regresar desde una ficha o si cambian datos en otra pestaña.
+  window.addEventListener('pageshow', () => { mostrarSesion(); actualizarInicio(); });
+  window.addEventListener('storage', () => { mostrarSesion(); actualizarInicio(); });
+})();

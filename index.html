@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- se adapta al celular -->
   <title>Películas épicas 777</title>                         <!-- texto de la pestaña -->
   <link href="https://fonts.googleapis.com/css2?family=Graduate&display=swap" rel="stylesheet"> <!-- carga la tipografía de títulos -->
-  <link rel="stylesheet" href="estilo.css">                  <!-- conecta el archivo CSS -->
+  <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="inicio.css">                  <!-- conecta el archivo CSS -->
 
   <style>
     .tarjeta.oculto{
@@ -13,7 +14,7 @@
     }
   </style>
 </head>
-<body>                                                        <!-- todo lo visible -->
+<body class="pagina-inicio">                                                        <!-- todo lo visible -->
   <header class="cabecera con-sesion">                                   <!-- bloque del título (clase = nombre para el CSS) -->
     <details class="sesion-caja" id="sesionCaja">             <!-- <details> = caja que se abre y cierra al hacer clic, sin JavaScript -->
         <summary id="resumenSesion">Iniciar sesión ▾</summary>  <!-- lo único que se ve siempre: botón pequeño (JS pone tu nombre al entrar) -->
@@ -36,8 +37,8 @@
   </header>
 
   <nav class="barra">                                         <!-- barra de búsqueda y géneros -->
-    <input type="search" id = "inputBusqueda" placeholder="Buscar película...">    <!-- campo de búsqueda -->
-    <select id = "selectGenero">                                                  <!-- lista desplegable de géneros -->
+    <input type="search" id="inputBusqueda" aria-label="Buscar película" placeholder="Buscar película...">    <!-- campo de búsqueda -->
+    <select id="selectGenero" aria-label="Filtrar por género">                                                  <!-- lista desplegable de géneros -->
       <option value = "todos">Todos los géneros</option>                      <!-- opción por defecto -->
       <option value = "accion">Acción</option>                                 <!-- género -->
       <option value = "fantasia">Fantasía</option>                               <!-- género -->
@@ -51,26 +52,45 @@
       <option value="musical">Musical</option> <!-- Filtro de musical. -->
       <option value="romance">Romance</option> <!-- Filtro de romance. -->
     </select>
-    <a href="catalogo.html">Catálogo de películas</a>         <!-- enlace al catálogo -->
+    <a href="catalogo.html" class="boton-catalogo"><span aria-hidden="true">🎬</span> Ver catálogo <span class="catalogo-flecha" aria-hidden="true">›</span></a>         <!-- enlace al catálogo -->
   </nav>
 
-  <main>                                                      <!-- contenido principal -->
-    <h2>Películas con mejores reseñas de la semana</h2>                 <!-- subtítulo -->
-    <div class="carrusel-caja">                               <!-- contiene flechas y carrusel -->
-      <button class="flecha" id="izq">‹</button>              <!-- flecha izquierda (id para usarla en JS) -->
-      <div class="carrusel" id="carrusel">                    <!-- lista horizontal -->
-      </div>                                                  <!-- Ahora el carrusel se llena desde peliculas.js -->
-      <button class="flecha" id="der">›</button>              <!-- flecha derecha -->
-    </div>
+  <!-- Distribución de tres columnas del inicio de CineBit -->
+  <main class="inicio-layout">
+    <aside class="inicio-lateral inicio-aleatoria" aria-labelledby="tituloAleatoria">
+      <h2 id="tituloAleatoria">¿Qué vemos?</h2>
+      <div class="dado-cine" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <p>¿No sabes qué ver hoy?</p>
+      <button type="button" id="botonAleatoria" class="boton-aleatoria">Película aleatoria</button>
+      <p class="inicio-ayuda">¡Sorpréndeme!</p>
+    </aside>
 
-    <!-- 2.º carrusel: ranking según las estrellas de las reseñas. El JavaScript de abajo lo llena. -->
-    <h2 id="tituloPositivas">Top 10 películas con reseñas más positivas</h2>
-    <div class="carrusel-caja" id="cajaPositivas"></div>
+    <section class="inicio-centro" aria-label="Películas">
+      <section class="inicio-bloque" aria-labelledby="tituloPopulares">
+        <h2 id="tituloPopulares">Películas populares</h2>
+        <p class="inicio-ayuda" id="detallePopulares"></p>
+        <div class="carrusel-caja" id="cajaPopulares"></div>
+      </section>
+      <section class="inicio-bloque" aria-labelledby="tituloPositivas">
+        <h2 id="tituloPositivas">Mejor valoradas</h2>
+        <p class="inicio-ayuda" id="detallePositivas"></p>
+        <div class="carrusel-caja" id="cajaPositivas"></div>
+      </section>
+      <section class="inicio-bloque" aria-labelledby="tituloRecomendadas">
+        <h2 id="tituloRecomendadas">Recomendadas para ti</h2>
+        <p class="inicio-ayuda" id="detalleRecomendadas"></p>
+        <div class="carrusel-caja" id="cajaRecomendadas"></div>
+      </section>
+      <p id="inicioEstado" role="status" class="inicio-ayuda"></p>
+    </section>
 
-    <!-- 3.º carrusel: ranking de un género (por defecto, terror). El JavaScript de abajo lo llena. -->
-    <h2 id="tituloGenero">Top 10 de películas de terror</h2>
-    <div class="carrusel-caja" id="cajaGenero"></div>
-
+    <aside class="inicio-lateral inicio-resenas" aria-labelledby="tituloResenasPopulares">
+      <h2 id="tituloResenasPopulares">Reseñas populares</h2>
+      <p id="detalleResenas" class="inicio-ayuda"></p>
+      <div id="resenasPopulares" class="inicio-lista-resenas"></div>
+    </aside>
   </main>
 
   <footer>                                                    <!-- pie de página -->

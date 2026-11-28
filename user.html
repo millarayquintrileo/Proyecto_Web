@@ -1,27 +1,41 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">                                      <!-- tildes y ñ -->
-  <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- se adapta al celular -->
-  <title>Perfil</title>                                       <!-- texto de la pestaña -->
-  <link href="https://fonts.googleapis.com/css2?family=Graduate&display=swap" rel="stylesheet"> <!-- tipografía de títulos -->
-  <link rel="stylesheet" href="estilo.css">                   <!-- estilos compartidos -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perfil - CineBit</title>
+  <link href="https://fonts.googleapis.com/css2?family=Graduate&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilo.css">
 </head>
-<body>
-  <header class="cabecera"><h1>Perfil</h1></header>           <!-- título -->
-  <section class="perfil">                                    <!-- tarjeta del usuario -->
-    <img class="avatar" src="https://static.vecteezy.com/system/resources/previews/009/734/564/non_2x/default-avatar-profile-icon-of-social-media-user-vector.jpg" alt="Avatar"> <!-- foto redonda -->
-    <h3 id="nombre">texto</h3>                                         <!-- nombre -->
-  </section>
-    <h2>Lista de favoritos</h2>                                 <!-- lista favoritos en progreso -->
-    <div id="favorites">
-    </div>
-  <section>
-    <h2>Lista de reseñas</h2>                                   <!-- Lista de reseñas (en user.js)-->
-    <div id="reviews">
-    </div>
-  </section>
-  <a class="volver" href="index.html">Volver a la página principal</a>
+<body class="pagina-interna">
+  <a class="volver-inicio-superior" href="index.html"><span>←</span> Inicio</a>
+
+  <header class="cabecera">
+    <h1>Perfil de Usuario</h1>
+  </header>
+
+  <main class="contenedor-perfil">
+    <!-- Tarjeta del usuario -->
+    <section class="perfil">
+      <img class="avatar" src="https://static.vecteezy.com/system/resources/previews/009/734/564/non_2x/default-avatar-profile-icon-of-social-media-user-vector.jpg" alt="Avatar">
+      <h3 id="nombre" class="perfil-nombre">Cargando...</h3>
+      <p id="infoExtraUsuario" class="perfil-info"></p>
+    </section>
+
+    <!-- Sección de Favoritos -->
+    <section class="seccion-perfil">
+      <h2 class="titulo-seccion-perfil">Lista de favoritos</h2>
+      <div id="favorites" class="grid-favoritos"></div>
+    </section>
+
+    <!-- Sección de Reseñas -->
+    <section class="seccion-perfil">
+      <h2 class="titulo-seccion-perfil">Mis reseñas publicadas</h2>
+      <div id="reviews" class="lista-resenas-perfil"></div>
+    </section>
+  </main>
+
+  <script src="peliculas.js"></script>
   <script src="user.js"></script>
 </body>
 </html>

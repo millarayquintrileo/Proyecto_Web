@@ -79,15 +79,15 @@
           if (msg) msg.textContent = "El usuario ya existe"; // Mensaje de error en caso de que el nombre del usuario sea existente
           return;
         }
+        
         // Guarda al usuario en localStorage
-        usuarios[u] = { clave: c, fechaNacimiento: f }; // Agrega los datos del usuario
+        usuarios[u] = { clave: c, fechaNacimiento: f, isAdmin: false }; // Agrega los datos del usuario
+        if (u === "Administrador" && c === "admin123") { usuarios[u] = { clave: c, fechaNacimiento: f, isAdmin: true } }
         localStorage.setItem("usuarios", JSON.stringify(usuarios)); // Guarda el objeto en el mavegador. Utiliza JSON ya que localStorage almacena valores como texto
 
         // Iniciar sesión con la fecha registrada
         localStorage.setItem("sesion", u); // Guarda la sesión creada
         localStorage.setItem("userBirthdate", f); // Guarda la fecha de nacimiento, permite que otras funciones usen la fecha 
-        if (u === "Administrador") {localStorage.setItem("Admin", true)}
-        else {localStorage.setItem("Admin", false)};
 
         // Estilo del mensaje para cuando se cree una cuenta con éxito
         if (msg){

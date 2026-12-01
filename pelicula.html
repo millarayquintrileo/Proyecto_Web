@@ -82,7 +82,6 @@
 
   <!-- 2. Rellenamos esta ficha ANTES de ejecutar resenas.js -->
   <script>
-    const isAdmin = localStorage.getItem("Admin");
     (() => {
     function mostrarErrorFicha(mensaje) {
       document.getElementById("tituloCabecera").textContent = "No se pudo cargar la película";
@@ -191,16 +190,6 @@
       document.getElementById("listaResenas").textContent = "No fue posible cargar las reseñas.";
     };
     document.body.append(scriptResenas);
-    if (isAdmin) {
-      $('enREv').hidden = false;
-    }
-
-    $('enRev').onclick = () => {revision = true;};
-
-    if (revision) {
-      $('change').textContent = "Película en revisión por Administrador";
-      $('enRev').onclick = () => {revision = false;};
-    }
     })();
   </script>
 </body>

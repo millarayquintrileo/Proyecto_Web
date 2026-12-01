@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", () => { // Asegura que los element
   const usuarioActivo = localStorage.getItem("sesion"); // Guarda el nombre del usuario que inició sesión
   const elNombre = document.getElementById("nombre"); // Guarda el elemento HTML donde se muestra el nomnre
   const password = document.getElementById("contraseña");
-  const isAdmin = localStorage.getItem("Admin");
+
   const elInfoExtra = document.getElementById("infoExtraUsuario"); // Guarda el elemento donde se muestra la fecha de nacimiento y otras cosas
   const contFavoritos = document.getElementById("favorites"); // Guarda el contenedor HTML de las películas favs
   const contReviews = document.getElementById("reviews"); // Guarda el contenedor HTML de las reseñas
@@ -28,7 +28,7 @@ document.addEventListener("DOMContentLoaded", () => { // Asegura que los element
     elInfoExtra.textContent = `Fecha de nacimiento: ${fechaNac}`;
   }
 
-  if (isAdmin) {elInfoExtra.textContent = "Cuenta de Administrador";}
+  if (usuarios[sesion].isAdmin) {elInfoExtra.textContent = "Cuenta de Administrador";}
 
   function renderizarFavoritos() { // Recupera las películas favoritas del usuario y las muestra en el perfil
     if (!contFavoritos) return; // Comprueba que exista el contenedor HTML de favoritos

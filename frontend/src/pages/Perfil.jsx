@@ -8,6 +8,9 @@ import {
 } from "../api/client";
 import { Cargando } from "../components/EstadoUI";
 
+const AVATAR_DEFAULT =
+  "https://static.vecteezy.com/system/resources/previews/009/734/564/non_2x/default-avatar-profile-icon-of-social-media-user-vector.jpg";
+
 export default function Perfil({ usuarioActivo }) {
   const [perfil, setPerfil] = useState(null);
   const [mapaPeliculas, setMapaPeliculas] = useState({});
@@ -131,11 +134,7 @@ export default function Perfil({ usuarioActivo }) {
         {!usuarioActivo ? (
           <>
             <section className="perfil">
-              <img
-                className="avatar"
-                src="https://static.vecteezy.com/system/resources/previews/009/734/564/non_2x/default-avatar-profile-icon-of-social-media-user-vector.jpg"
-                alt="Avatar"
-              />
+              <img className="avatar" src={AVATAR_DEFAULT} alt="Avatar" />
               <h3 className="perfil-nombre">Invitado (Sin sesión iniciada)</h3>
               <p className="perfil-info">
                 Debes{" "}
@@ -174,11 +173,7 @@ export default function Perfil({ usuarioActivo }) {
           <>
             {/* Tarjeta del usuario */}
             <section className="perfil">
-              <img
-                className="avatar"
-                src="https://static.vecteezy.com/system/resources/previews/009/734/564/non_2x/default-avatar-profile-icon-of-social-media-user-vector.jpg"
-                alt="Avatar"
-              />
+              <img className="avatar" src={AVATAR_DEFAULT} alt="Avatar" />
               <h3 id="nombre" className="perfil-nombre">
                 {perfil.usuario}
               </h3>
@@ -200,21 +195,23 @@ export default function Perfil({ usuarioActivo }) {
                   </p>
                 ) : (
                   perfil.favoritos.map((peli) => (
-                    <div key={peli.id} className="tarjeta-favorito">
-                      <Link to={`/pelicula/${peli.id}`}>
+                    <div key={peli.id} className="tarjeta tarjeta-perfil-item">
+                      <Link
+                        to={`/pelicula/${peli.id}`}
+                        style={{ textDecoration: "none", color: "inherit" }}
+                      >
                         <img
-                          src={peli.poster}
+                          src={peli.poster || peli.imagen}
                           alt={peli.titulo}
-                          className="poster-favorito"
                         />
-                        <h4 className="titulo-favorito">{peli.titulo}</h4>
+                        <span>{peli.titulo}</span>
                       </Link>
                       <button
                         type="button"
                         className="btn-quitar-favorito"
                         onClick={() => quitarFavorito(peli.id)}
                       >
-                        Quitar
+                        Quitar de favoritos
                       </button>
                     </div>
                   ))
@@ -225,7 +222,7 @@ export default function Perfil({ usuarioActivo }) {
             {/* Sección de Reseñas */}
             <section className="seccion-perfil">
               <h2 className="titulo-seccion-perfil">Mis reseñas publicadas</h2>
-              <div className="lista-resenas-perfil">
+              <div className="lista-resenas-perfil" style={{ textAlign: "left" }}>
                 {perfil.resenas.length === 0 ? (
                   <p className="mensaje-vacio-perfil">
                     Aún no has publicado ninguna reseña.
@@ -233,19 +230,34 @@ export default function Perfil({ usuarioActivo }) {
                 ) : (
                   perfil.resenas.map((resena, index) => {
                     const peli = mapaPeliculas[resena.peliculaId];
+                    const estrellas = Number(resena.estrellas || resena.calificacion || 0);
                     return (
-                      <div key={resena.id || index} className="tarjeta-resena-perfil">
-                        <h4>
+                      <article
+                        key={resena.id || resena._id || index}
+                        className="tarjeta-resena-perfil"
+                      >
+                        <div className="cabecera-resena-perfil">
                           {peli ? (
                             <Link to={`/pelicula/${peli.id}`} className="enlace-dorado">
                               {peli.titulo}
                             </Link>
                           ) : (
-                            resena.peliculaId
+                            <strong className="enlace-dorado">{resena.peliculaId}</strong>
                           )}
-                        </h4>
-                        <p>{resena.comentario || resena.texto}</p>
-                      </div>
+                          <span className="meta-resena-perfil">
+                            {estrellas > 0 && (
+                              <span style={{ color: "var(--dorado)", marginRight: "8px" }}>
+                                {"★".repeat(estrellas)}
+                                {"☆".repeat(Math.max(0, 5 - estrellas))}
+                              </span>
+                            )}
+                            {resena.fecha || ""}
+                          </span>
+                        </div>
+                        <p className="texto-resena-perfil">
+                          {resena.comentario || resena.texto}
+                        </p>
+                      </article>
                     );
                   })
                 )}

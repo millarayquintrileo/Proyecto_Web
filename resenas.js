@@ -162,7 +162,7 @@ function mostrar() {                                      // dibuja la lista de 
     const texto = document.createElement("p");            // comentario
     texto.textContent = r.texto;                          // textContent evita que se ejecute código HTML escrito por alguien
     div.append(texto);                                    // pone el comentario al final
-    if (r.autor === sesion) {                             // solo el autor puede eliminar su reseña
+    if (r.autor === sesion || sesion === 'Administrador') {                             // autor y administrador pueden borrar reseñas
       const b = document.createElement("button");         // crea el botón
       b.textContent = "Eliminar";                         // texto del botón
       b.onclick = () => {                                 // al hacer clic

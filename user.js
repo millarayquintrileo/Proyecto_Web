@@ -22,13 +22,13 @@ document.addEventListener("DOMContentLoaded", () => { // Asegura que los element
   const usuarios = JSON.parse(localStorage.getItem("usuarios") || "{}"); // Obtiene los datos de los usuarios guarados
   const datosUsuario = usuarios[usuarioActivo]; // Busca dentro del objeto los datos correspondientes al usuario que inició sesión
   const fechaNac = (datosUsuario && datosUsuario.fechaNacimiento) || localStorage.getItem("userBirthdate"); // Obtiene la fecha de nacimiento del usuario , si no la encuentra en datosUsuario, busca en localStorage
-
+  const comprobacion = (datosUsuario && datosUsuario.Admin) || localStorage.getItem("Adminkey");
 
   if (elInfoExtra && fechaNac) { // Si es que si existe un usuario con sesión iniciada, lo muestra en el perfil
     elInfoExtra.textContent = `Fecha de nacimiento: ${fechaNac}`;
   }
 
-  if (usuarios[usuarioActivo].isAdmin) {elInfoExtra.textContent = "Cuenta de Administrador";}
+  if (comprobacion === "si") {elInfoExtra.textContent = "Cuenta de Administrador";}
 
   function renderizarFavoritos() { // Recupera las películas favoritas del usuario y las muestra en el perfil
     if (!contFavoritos) return; // Comprueba que exista el contenedor HTML de favoritos

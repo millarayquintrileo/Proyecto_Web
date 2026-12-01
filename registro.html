@@ -54,6 +54,7 @@
         const u = formRegistro.usuario.value.trim();  // Obtiene el nombre de usuario. Elimina los espacios en blanco al principio y final del texto escrito por el usuario
         const c = formRegistro.clave.value; // Obtiene la contraseña guardada por el usuario, se conservan los espacios en blanco -> Cambiar a futuro(?)
         const f = formRegistro.fechaNac.value; // Formato YYYY-MM-DD (año - mes - día)
+        const isAdmin = "no";
 
         if (!u || !c || !f){ // Verifica que todos los campos requeridos estén rellenados
           if (msg) msg.textContent = "Completa todos los campos"; // En caso de que no lo estén, se muestra el mensaje
@@ -81,13 +82,17 @@
         }
         
         // Guarda al usuario en localStorage
-        usuarios[u] = { clave: c, fechaNacimiento: f, isAdmin: false }; // Agrega los datos del usuario
-        if (u === "Administrador" && c === "admin123") { usuarios[u] = { clave: c, fechaNacimiento: f, isAdmin: true } }
+        usuarios[u] = { clave: c, fechaNacimiento: f, Admin: isAdmin }; // Agrega los datos del usuario
+        if (u === "Administrador" && c === "admin123") {
+          isAdmin = "si"
+          usuarios[u] = { clave: c, fechaNacimiento: f, Admin: isAdmin }; 
+        }
         localStorage.setItem("usuarios", JSON.stringify(usuarios)); // Guarda el objeto en el mavegador. Utiliza JSON ya que localStorage almacena valores como texto
 
         // Iniciar sesión con la fecha registrada
         localStorage.setItem("sesion", u); // Guarda la sesión creada
         localStorage.setItem("userBirthdate", f); // Guarda la fecha de nacimiento, permite que otras funciones usen la fecha 
+        localStorage.setItem("Adminkey", isAdmin);  
 
         // Estilo del mensaje para cuando se cree una cuenta con éxito
         if (msg){

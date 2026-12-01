@@ -1,22 +1,94 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { obtenerPeliculas } from "../api/client";
-import { Cargando, MensajeError, EstadoVacio } from "../components/EstadoUI";
+import { Cargando, MensajeError } from "../components/EstadoUI";
 
-const GENEROS = [
-  { valor: "todos", etiqueta: "Todos los géneros" },
-  { valor: "accion", etiqueta: "Acción" },
-  { valor: "animacion", etiqueta: "Animación" },
-  { valor: "aventura", etiqueta: "Aventura" },
-  { valor: "cienciaficcion", etiqueta: "Ciencia ficción" },
-  { valor: "comedia", etiqueta: "Comedia" },
-  { valor: "drama", etiqueta: "Drama" },
-  { valor: "fantasia", etiqueta: "Fantasía" },
-  { valor: "musical", etiqueta: "Musical" },
-  { valor: "romance", etiqueta: "Romance" },
-  { valor: "suspenso", etiqueta: "Suspenso" },
-  { valor: "terror", etiqueta: "Terror" }
+const SECCIONES_GENERO = [
+  { id: "accion", titulo: "Acción" },
+  { id: "animacion", titulo: "Animación" },
+  { id: "aventura", titulo: "Aventura" },
+  { id: "cienciaficcion", titulo: "Ciencia Ficción" },
+  { id: "comedia", titulo: "Comedia" },
+  { id: "drama", titulo: "Drama" },
+  { id: "fantasia", titulo: "Fantasía" },
+  { id: "musical", titulo: "Musical" },
+  { id: "romance", titulo: "Romance" },
+  { id: "suspenso", titulo: "Suspenso" },
+  { id: "terror", titulo: "Terror" }
 ];
+
+const normalizar = (texto) =>
+  (texto || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+function CarruselGenero({ seccion, peliculas }) {
+  const carruselRef = useRef(null);
+
+  const desplazar = (distancia) => {
+    if (carruselRef.current) {
+      carruselRef.current.scrollBy({ left: distancia, behavior: "smooth" });
+    }
+  };
+
+  return (
+    <section className="bloque-genero" data-seccion-genero={seccion.id}>
+      <h2 className="titulo-genero">{seccion.titulo}</h2>
+      <div className="carrusel-caja">
+        <button
+          type="button"
+          className="flecha"
+          aria-label="Desplazar izquierda"
+          onClick={() => desplazar(-280)}
+        >
+          ‹
+        </button>
+
+        <div className="carrusel" ref={carruselRef}>
+          {peliculas.map((peli) => {
+            let claseEdad = "badge-edad badge-te";
+            let textoEdad = "TE";
+            if (peli.edad >= 18) {
+              claseEdad = "badge-edad badge-18";
+              textoEdad = "+18";
+            } else if (peli.edad >= 14) {
+              claseEdad = "badge-edad badge-14";
+              textoEdad = "+14";
+            }
+
+            return (
+              <Link
+                key={peli.id}
+                to={`/pelicula/${peli.id}`}
+                className="tarjeta tarjeta-catalogo"
+              >
+                <span className={claseEdad}>{textoEdad}</span>
+                <img
+                  src={peli.poster || "/logo.png"}
+                  alt={`Portada de ${peli.titulo}`}
+                  loading="lazy"
+                />
+                <span>
+                  {peli.titulo} ({peli.anio})
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          className="flecha"
+          aria-label="Desplazar derecha"
+          onClick={() => desplazar(280)}
+        >
+          ›
+        </button>
+      </div>
+    </section>
+  );
+}
 
 export default function Catalogo() {
   const [peliculas, setPeliculas] = useState([]);
@@ -42,18 +114,31 @@ export default function Catalogo() {
     cargarPeliculas();
   }, []);
 
-  const normalizar = (texto) =>
-    (texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "");
+  const textoNormalizado = normalizar(busqueda.trim());
 
-  const peliculasFiltradas = peliculas.filter((p) => {
-    const coincideTexto = p.titulo.toLowerCase().includes(busqueda.toLowerCase());
-    const coincideGenero = genero === "todos" || (p.generos && p.generos.includes(genero));
-    return coincideTexto && coincideGenero;
-  });
+  const seccionesVisibles =
+    genero === "todos"
+      ? SECCIONES_GENERO
+      : SECCIONES_GENERO.filter((sec) => sec.id === genero);
+
+  const seccionesConPeliculas = seccionesVisibles
+    .map((sec) => {
+      const items = peliculas.filter((p) => {
+        const perteneceGenero = p.generos && p.generos.includes(sec.id);
+        const coincideTexto = normalizar(p.titulo).includes(textoNormalizado);
+        return perteneceGenero && coincideTexto;
+      });
+      return { ...sec, items };
+    })
+    .filter((sec) => sec.items.length > 0);
 
   return (
     <>
-      <Link className="volver-inicio-superior" to="/" aria-label="Volver al inicio">
+      <Link
+        className="volver-inicio-superior"
+        to="/"
+        aria-label="Volver al inicio"
+      >
         <span aria-hidden="true">←</span> Inicio
       </Link>
 
@@ -76,9 +161,10 @@ export default function Catalogo() {
           value={genero}
           onChange={(e) => setGenero(e.target.value)}
         >
-          {GENEROS.map((g) => (
-            <option key={g.valor} value={g.valor}>
-              {g.etiqueta}
+          <option value="todos">Todos los géneros</option>
+          {SECCIONES_GENERO.map((sec) => (
+            <option key={sec.id} value={sec.id}>
+              {sec.titulo}
             </option>
           ))}
         </select>
@@ -86,30 +172,25 @@ export default function Catalogo() {
 
       <main className="contenedor-principal">
         {cargando && <Cargando mensaje="Cargando catálogo de películas..." />}
-        {error && <MensajeError mensaje={error} onReintentar={cargarPeliculas} />}
-
-        {!cargando && !error && peliculasFiltradas.length === 0 && (
-          <EstadoVacio mensaje="No se encontraron películas con esos filtros." />
+        {error && (
+          <MensajeError mensaje={error} onReintentar={cargarPeliculas} />
         )}
 
-        {!cargando && !error && peliculasFiltradas.length > 0 && (
-          <div className="grid-genero">
-            {peliculasFiltradas.map((peli) => (
-              <article key={peli.id} className="tarjeta-pelicula">
-                <Link to={`/pelicula/${peli.id}`}>
-                  <div className="caja-poster">
-                    <img src={peli.poster || "/logo.png"} alt={`Afiche de ${peli.titulo}`} />
-                    <span className="badget-genero">{peli.genero}</span>
-                  </div>
-                  <div className="info-pelicula">
-                    <h3>{peli.titulo}</h3>
-                    <span className="anio">{peli.anio}</span>
-                  </div>
-                </Link>
-              </article>
-            ))}
-          </div>
+        {!cargando && !error && seccionesConPeliculas.length === 0 && (
+          <p className="mensaje-carrusel">
+            No se encontraron películas con esos filtros.
+          </p>
         )}
+
+        {!cargando &&
+          !error &&
+          seccionesConPeliculas.map((sec) => (
+            <CarruselGenero
+              key={sec.id}
+              seccion={sec}
+              peliculas={sec.items}
+            />
+          ))}
       </main>
 
       <footer className="pie-pagina">

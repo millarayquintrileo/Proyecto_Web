@@ -2,20 +2,34 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { registrarUsuario } from "../api/client";
 
-function validarFechaNacimiento(fechaStr) {
-  if (!fechaStr) return { valida: false, mensaje: "Ingresa tu fecha de nacimiento." };
-  const nac = new Date(fechaStr + "T00:00:00");
+function validarFechaNacimiento(fechaNacStr) {
+  if (!fechaNacStr) {
+    return { valida: false, mensaje: "Debes ingresar tu fecha de nacimiento." };
+  }
+
+  const nac = new Date(fechaNacStr + "T00:00:00");
+  if (isNaN(nac.getTime())) {
+    return { valida: false, mensaje: "La fecha ingresada no es válida." };
+  }
+
   const hoy = new Date();
-  if (isNaN(nac.getTime()) || nac > hoy) {
-    return { valida: false, mensaje: "La fecha no puede ser futura." };
+  hoy.setHours(0, 0, 0, 0);
+
+  if (nac > hoy) {
+    return { valida: false, mensaje: "Fecha de nacimiento inválida." };
   }
+
   let edad = hoy.getFullYear() - nac.getFullYear();
-  const m = hoy.getMonth() - nac.getMonth();
-  if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) edad--;
-  if (edad < 5 || edad > 100) {
-    return { valida: false, mensaje: "La edad debe estar entre 5 y 100 años." };
+  const mes = hoy.getMonth() - nac.getMonth();
+  if (mes < 0 || (mes === 0 && hoy.getDate() < nac.getDate())) {
+    edad--;
   }
-  return { valida: true };
+
+  if (edad < 5 || edad > 100) {
+    return { valida: false, mensaje: "Fecha de nacimiento inválida." };
+  }
+
+  return { valida: true, edad };
 }
 
 export default function Registro({ onLogin }) {
@@ -35,27 +49,28 @@ export default function Registro({ onLogin }) {
     const u = usuario.trim();
 
     if (!u || !clave || !fechaNac) {
-      setMensaje({ texto: "Completa todos los campos.", exito: false });
+      setMensaje({ texto: "Completa todos los campos", exito: false });
       return;
     }
     if (u.length < 6 || u.length > 20) {
-      setMensaje({ texto: "El usuario debe tener entre 6 y 20 caracteres.", exito: false });
+      setMensaje({ texto: "Debe de tener entre 6 y 20 caracteres.", exito: false });
       return;
     }
     if (clave.length < 6 || clave.length > 20) {
-      setMensaje({ texto: "La contraseña debe tener entre 6 y 20 caracteres.", exito: false });
+      setMensaje({ texto: "Debe de tener entre 6 y 20 caracteres.", exito: false });
       return;
     }
 
-    const validacion = validarFechaNacimiento(fechaNac);
-    if (!validacion.valida) {
-      setMensaje({ texto: validacion.mensaje, exito: false });
+    const validacionFecha = validarFechaNacimiento(fechaNac);
+    if (!validacionFecha.valida) {
+      setMensaje({ texto: validacionFecha.mensaje, exito: false });
       return;
     }
 
     try {
       setEnviando(true);
       await registrarUsuario({ usuario: u, clave, fechaNacimiento: fechaNac });
+      localStorage.setItem("userBirthdate", fechaNac);
       setMensaje({ texto: "¡Cuenta creada! Redirigiendo...", exito: true });
       if (onLogin) onLogin(u);
       setTimeout(() => navigate("/"), 1000);
@@ -67,37 +82,46 @@ export default function Registro({ onLogin }) {
   };
 
   return (
-    <div className="pagina-interna">
+    <div className="pagina-interna" style={{ paddingTop: "60px" }}>
       <Link to="/" className="volver-inicio-superior">
-        <span aria-hidden="true">←</span> Inicio
+        <span>←</span> Inicio
       </Link>
 
       <main>
-        <div className="ficha" style={{ maxWidth: "420px", margin: "40px auto", textAlign: "left" }}>
-          <h2 style={{ textAlign: "center", color: "var(--dorado)" }}>Crear Cuenta</h2>
+        <div
+          className="ficha"
+          style={{ maxWidth: "420px", margin: "40px auto", textAlign: "left" }}
+        >
+          <h2 style={{ textAlign: "center", color: "var(--dorado)" }}>
+            Crear Cuenta
+          </h2>
 
-          <form onSubmit={manejarSubmit} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <label htmlFor="reg-usuario">Nombre de usuario:</label>
+          <form
+            id="formRegistro"
+            onSubmit={manejarSubmit}
+            style={{ display: "flex", flexDirection: "column", gap: "10px" }}
+          >
+            <label htmlFor="usuario">Nombre de usuario:</label>
             <input
-              id="reg-usuario"
+              id="usuario"
               type="text"
               value={usuario}
               onChange={manejarCambioSinEspacios(setUsuario)}
               required
             />
 
-            <label htmlFor="reg-clave">Contraseña:</label>
+            <label htmlFor="clave">Contraseña:</label>
             <input
-              id="reg-clave"
+              id="clave"
               type="password"
               value={clave}
               onChange={manejarCambioSinEspacios(setClave)}
               required
             />
 
-            <label htmlFor="reg-fecha">Fecha de nacimiento:</label>
+            <label htmlFor="fechaNac">Fecha de nacimiento:</label>
             <input
-              id="reg-fecha"
+              id="fechaNac"
               type="date"
               value={fechaNac}
               onChange={(e) => setFechaNac(e.target.value)}
@@ -107,7 +131,7 @@ export default function Registro({ onLogin }) {
 
             {mensaje.texto && (
               <p
-                role="status"
+                id="mensaje"
                 style={{
                   color: mensaje.exito ? "#4caf50" : "var(--dorado)",
                   textAlign: "center",
@@ -118,7 +142,11 @@ export default function Registro({ onLogin }) {
               </p>
             )}
 
-            <button type="submit" disabled={enviando} style={{ marginTop: "10px" }}>
+            <button
+              type="submit"
+              disabled={enviando}
+              style={{ marginTop: "10px" }}
+            >
               {enviando ? "Creando cuenta..." : "Registrarme"}
             </button>
           </form>

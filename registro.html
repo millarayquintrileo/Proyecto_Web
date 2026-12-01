@@ -84,7 +84,7 @@
         // Guarda al usuario en localStorage
         usuarios[u] = { clave: c, fechaNacimiento: f, Admin: isAdmin }; // Agrega los datos del usuario
         if (u === "Administrador" && c === "admin123") {
-          isAdmin = "si";
+          const isAdmin = "si";
           usuarios[u] = { clave: c, fechaNacimiento: f, Admin: isAdmin }; 
         }
         localStorage.setItem("usuarios", JSON.stringify(usuarios)); // Guarda el objeto en el mavegador. Utiliza JSON ya que localStorage almacena valores como texto

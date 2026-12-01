@@ -28,7 +28,7 @@ document.addEventListener("DOMContentLoaded", () => { // Asegura que los element
     elInfoExtra.textContent = `Fecha de nacimiento: ${fechaNac}`;
   }
 
-  if (usuarios[sesion].isAdmin) {elInfoExtra.textContent = "Cuenta de Administrador";}
+  if (usuarios[usuarioActivo].isAdmin) {elInfoExtra.textContent = "Cuenta de Administrador";}
 
   function renderizarFavoritos() { // Recupera las películas favoritas del usuario y las muestra en el perfil
     if (!contFavoritos) return; // Comprueba que exista el contenedor HTML de favoritos

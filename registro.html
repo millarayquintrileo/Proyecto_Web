@@ -86,7 +86,8 @@
         // Iniciar sesión con la fecha registrada
         localStorage.setItem("sesion", u); // Guarda la sesión creada
         localStorage.setItem("userBirthdate", f); // Guarda la fecha de nacimiento, permite que otras funciones usen la fecha 
-        if (u === "Administrador") {localStorage.setItem("Admin", true)};
+        if (u === "Administrador") {localStorage.setItem("Admin", true)}
+        else {localStorage.setItem("Admin", false)};
 
         // Estilo del mensaje para cuando se cree una cuenta con éxito
         if (msg){

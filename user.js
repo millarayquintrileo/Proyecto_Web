@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => { // Asegura que los element
   const password = document.getElementById("contraseña");
 
   const elInfoExtra = document.getElementById("infoExtraUsuario"); // Guarda el elemento donde se muestra la fecha de nacimiento y otras cosas
+  const subtexto = document.getElementById("infoAdmin");
   const contFavoritos = document.getElementById("favorites"); // Guarda el contenedor HTML de las películas favs
   const contReviews = document.getElementById("reviews"); // Guarda el contenedor HTML de las reseñas
 
@@ -28,7 +29,10 @@ document.addEventListener("DOMContentLoaded", () => { // Asegura que los element
     elInfoExtra.textContent = `Fecha de nacimiento: ${fechaNac}`;
   }
 
-  if (comprobacion === "si") {elInfoExtra.textContent = "Cuenta de Administrador";}
+  if (comprobacion === "si") {
+    $('infoAdmin').hidden = false;
+    subtexto.textContent = "Cuenta de Administrador";
+  }
 
   function renderizarFavoritos() { // Recupera las películas favoritas del usuario y las muestra en el perfil
     if (!contFavoritos) return; // Comprueba que exista el contenedor HTML de favoritos

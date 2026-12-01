@@ -21,3 +21,45 @@ Requiere Node.js 22 o superior y acceso a un clúster MongoDB Atlas.
 ## Alcance
 
 Este backend solo consulta películas y permite la carga inicial por un script administrativo. No modifica el frontend, las reseñas, los usuarios ni las listas. Mantiene los datos originales y sus IDs sin afirmar que sus enlaces externos o clasificaciones hayan sido verificados. 
+
+## Importación automática de películas mediante TMDB
+
+Se implementó un script de importación que consume la API externa de The Movie Database (TMDB) para completar el catálogo de CineBit.
+
+### Características
+
+- Autenticación mediante Bearer Token y variables de entorno.
+- Selección personalizada de películas por título, año o identificador TMDB.
+- Selección automática por géneros y épocas.
+- Prevención de películas duplicadas.
+- Validación de datos y clasificaciones de edad.
+- Búsqueda de tráilers en diferentes idiomas.
+- Reintentos automáticos ante fallos temporales de conexión.
+- Generación de un archivo JSON previo a la importación.
+
+### Configuración
+
+Agregar la variable TMDB_TOKEN al archivo .env con una credencial válida de TMDB.
+
+### Comandos
+
+```bash
+# Vista previa de cinco películas
+node scripts/importarTMDB.js
+
+# Generar el archivo JSON
+node scripts/importarTMDB.js --preparar
+
+# Importar las películas a MongoDB
+node scripts/importarTMDB.js --guardar
+```
+
+### Resultado
+
+El catálogo contiene 200 películas: 32 originales y 168 incorporadas mediante TMDB.
+
+### Créditos
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+https://www.themoviedb.org/

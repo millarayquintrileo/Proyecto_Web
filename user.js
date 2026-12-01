@@ -1,10 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => { // Asegura que los elementos HTML existan antes de intentar acceder a ellos desde JS
   const usuarioActivo = localStorage.getItem("sesion"); // Guarda el nombre del usuario que inició sesión
   const elNombre = document.getElementById("nombre"); // Guarda el elemento HTML donde se muestra el nomnre
-  const password = document.getElementById("contraseña");
-
   const elInfoExtra = document.getElementById("infoExtraUsuario"); // Guarda el elemento donde se muestra la fecha de nacimiento y otras cosas
-  const subtexto = document.getElementById("infoAdmin");
   const contFavoritos = document.getElementById("favorites"); // Guarda el contenedor HTML de las películas favs
   const contReviews = document.getElementById("reviews"); // Guarda el contenedor HTML de las reseñas
 
@@ -23,15 +20,9 @@ document.addEventListener("DOMContentLoaded", () => { // Asegura que los element
   const usuarios = JSON.parse(localStorage.getItem("usuarios") || "{}"); // Obtiene los datos de los usuarios guarados
   const datosUsuario = usuarios[usuarioActivo]; // Busca dentro del objeto los datos correspondientes al usuario que inició sesión
   const fechaNac = (datosUsuario && datosUsuario.fechaNacimiento) || localStorage.getItem("userBirthdate"); // Obtiene la fecha de nacimiento del usuario , si no la encuentra en datosUsuario, busca en localStorage
-  const comprobacion = (datosUsuario && datosUsuario.Admin) || localStorage.getItem("Adminkey");
 
   if (elInfoExtra && fechaNac) { // Si es que si existe un usuario con sesión iniciada, lo muestra en el perfil
     elInfoExtra.textContent = `Fecha de nacimiento: ${fechaNac}`;
-  }
-
-  if (comprobacion === "si") {
-    $('infoAdmin').hidden = false;
-    subtexto.textContent = "Cuenta de Administrador";
   }
 
   function renderizarFavoritos() { // Recupera las películas favoritas del usuario y las muestra en el perfil

@@ -282,6 +282,9 @@
     mostrarSesion(); actualizarInicio();
   };
   $('invitado').onclick = () => { window.location.href = "user.html"; };
+  if('sesion' === "Administrador" && 'contraseña' === "admin123"){
+    $('perfil').onclick = () => { window.location.href = 'admin.html'};
+  }
   $('perfil').onclick = () => { window.location.href = 'user.html'; };
   mostrarSesion();
   actualizarInicio();

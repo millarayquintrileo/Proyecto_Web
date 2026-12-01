@@ -16,6 +16,7 @@
   <header class="cabecera">
     <h1 id="tituloCabecera">Cargando película...</h1>
     <p id="subtituloCabecera"></p>
+    <p id="change" hidden></p>
   </header>
 
   <p id="errorFicha" role="alert" hidden></p>
@@ -34,6 +35,7 @@
       <div class="ver-ahora" style="display: flex; flex-direction: column; gap: 16px; margin-top: 14px;">
         <button type = "button" id="botonFavorito" class="boton-favorito">❤ Añadir a favoritos</button>
         <a id="linkImdb" href="#" target="_blank" rel="noopener">Ver en IMDb</a>
+        <button type = "button" id="enRev" hidden>Revisión Admin</button>
       </div>
     </section>
 
@@ -80,6 +82,7 @@
 
   <!-- 2. Rellenamos esta ficha ANTES de ejecutar resenas.js -->
   <script>
+    const isAdmin = localStorage.getItem("Admin");
     (() => {
     function mostrarErrorFicha(mensaje) {
       document.getElementById("tituloCabecera").textContent = "No se pudo cargar la película";
@@ -188,6 +191,16 @@
       document.getElementById("listaResenas").textContent = "No fue posible cargar las reseñas.";
     };
     document.body.append(scriptResenas);
+    if (isAdmin) {
+      $('enREv').hidden = false;
+    }
+
+    $('enRev').onclick = () => {revision = true;};
+
+    if (revision) {
+      $('change').textContent = "Película en revisión por Administrador";
+      $('enRev').onclick = () => {revision = false;};
+    }
     })();
   </script>
 </body>

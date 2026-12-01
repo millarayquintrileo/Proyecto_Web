@@ -258,6 +258,7 @@
     $('perfil').hidden = !actual;
     $('botonRincon').hidden = !actual;
     $('salir').hidden = !actual;
+    $('invitado').hidden = actual;
     $('titulo-login').textContent = actual ? 'Hola, ' + actual : 'Inicia sesión';
     $('resumenSesion').textContent = (actual || 'Iniciar sesión') + ' ▾';
   }
@@ -272,6 +273,7 @@
       localStorage.setItem('sesion',u);
       localStorage.setItem('userBirthdate',typeof usuario === 'object' ? usuario.fechaNacimiento || '' : '');
       msg.textContent = '';
+      localStorage.setItem('contraseña', c);
       mostrarSesion(); $('sesionCaja').open = false; actualizarInicio();
     } else msg.textContent = 'Usuario o contraseña incorrectos';
   };
@@ -279,6 +281,7 @@
     localStorage.removeItem('sesion'); localStorage.removeItem('userBirthdate');
     mostrarSesion(); actualizarInicio();
   };
+  $('invitado').onclick = () => { window.location.href = "user.html"; };
   $('perfil').onclick = () => { window.location.href = 'user.html'; };
   mostrarSesion();
   actualizarInicio();

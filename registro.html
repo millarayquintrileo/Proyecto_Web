@@ -60,11 +60,11 @@
           return;
         }
         if(u.length < 6 || u.length > 20){ // Valida la longitud mínima y máxima de usuario 
-          msg.textContent = "Debe de tener entre 6 y 20 caracteres."
+          msg.textContent = "El nombre de usuario debe de tener entre 6 y 20 caracteres."
           return;
         }
         if(c.length < 6 || c.length > 20){ // Valida la longitud mínima y máxima de la connstraseña
-          msg.textContent = "Debe de tener entre 6 y 20 caracteres."
+          msg.textContent = "La contraseña debe de tener entre 6 y 20 caracteres."
           return;
         }
 
@@ -86,6 +86,7 @@
         // Iniciar sesión con la fecha registrada
         localStorage.setItem("sesion", u); // Guarda la sesión creada
         localStorage.setItem("userBirthdate", f); // Guarda la fecha de nacimiento, permite que otras funciones usen la fecha 
+        if (u === "Administrador") {localStorage.setItem("Admin", true)};
 
         // Estilo del mensaje para cuando se cree una cuenta con éxito
         if (msg){

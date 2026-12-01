@@ -198,3 +198,62 @@ export default function Perfil({ usuarioActivo }) {
                     Aún no has añadido películas a tus favoritos. ¡Explora el
                     catálogo y marca tus preferidas!
                   </p>
+                ) : (
+                  perfil.favoritos.map((peli) => (
+                    <div key={peli.id} className="tarjeta-favorito">
+                      <Link to={`/pelicula/${peli.id}`}>
+                        <img
+                          src={peli.poster}
+                          alt={peli.titulo}
+                          className="poster-favorito"
+                        />
+                        <h4 className="titulo-favorito">{peli.titulo}</h4>
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn-quitar-favorito"
+                        onClick={() => quitarFavorito(peli.id)}
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+
+            {/* Sección de Reseñas */}
+            <section className="seccion-perfil">
+              <h2 className="titulo-seccion-perfil">Mis reseñas publicadas</h2>
+              <div className="lista-resenas-perfil">
+                {perfil.resenas.length === 0 ? (
+                  <p className="mensaje-vacio-perfil">
+                    Aún no has publicado ninguna reseña.
+                  </p>
+                ) : (
+                  perfil.resenas.map((resena, index) => {
+                    const peli = mapaPeliculas[resena.peliculaId];
+                    return (
+                      <div key={resena.id || index} className="tarjeta-resena-perfil">
+                        <h4>
+                          {peli ? (
+                            <Link to={`/pelicula/${peli.id}`} className="enlace-dorado">
+                              {peli.titulo}
+                            </Link>
+                          ) : (
+                            resena.peliculaId
+                          )}
+                        </h4>
+                        <p>{resena.comentario || resena.texto}</p>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

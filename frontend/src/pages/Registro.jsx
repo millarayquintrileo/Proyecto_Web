@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { registrarUsuario } from "../api/client";
+import { registrarUsuario, iniciarSesion } from "../api/client";
 
 function validarFechaNacimiento(fechaNacStr) {
   if (!fechaNacStr) {
@@ -26,7 +26,7 @@ function validarFechaNacimiento(fechaNacStr) {
   }
 
   if (edad < 5 || edad > 100) {
-    return { valida: false, mensaje: "Fecha de nacimiento inválida." };
+    return { valida: false, mensaje: "La edad debe estar entre 5 y 100 años." };
   }
 
   return { valida: true, edad };
@@ -34,6 +34,7 @@ function validarFechaNacimiento(fechaNacStr) {
 
 export default function Registro({ onLogin }) {
   const [usuario, setUsuario] = useState("");
+  const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
   const [fechaNac, setFechaNac] = useState("");
   const [mensaje, setMensaje] = useState({ texto: "", exito: false });
@@ -47,17 +48,22 @@ export default function Registro({ onLogin }) {
   const manejarSubmit = async (e) => {
     e.preventDefault();
     const u = usuario.trim();
+    const c = correo.trim();
 
-    if (!u || !clave || !fechaNac) {
-      setMensaje({ texto: "Completa todos los campos", exito: false });
+    if (!u || !c || !clave || !fechaNac) {
+      setMensaje({ texto: "Completa todos los campos.", exito: false });
       return;
     }
     if (u.length < 6 || u.length > 20) {
-      setMensaje({ texto: "Debe de tener entre 6 y 20 caracteres.", exito: false });
+      setMensaje({ texto: "El usuario debe tener entre 6 y 20 caracteres.", exito: false });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) {
+      setMensaje({ texto: "El formato del correo no es válido.", exito: false });
       return;
     }
     if (clave.length < 6 || clave.length > 20) {
-      setMensaje({ texto: "Debe de tener entre 6 y 20 caracteres.", exito: false });
+      setMensaje({ texto: "La contraseña debe tener entre 6 y 20 caracteres.", exito: false });
       return;
     }
 
@@ -69,10 +75,16 @@ export default function Registro({ onLogin }) {
 
     try {
       setEnviando(true);
-      await registrarUsuario({ usuario: u, clave, fechaNacimiento: fechaNac });
+      const creado = await registrarUsuario({
+        usuario: u,
+        correo: c,
+        clave,
+        fechaNacimiento: fechaNac
+      });
+      await iniciarSesion({ usuario: creado.usuario, clave });
       localStorage.setItem("userBirthdate", fechaNac);
       setMensaje({ texto: "¡Cuenta creada! Redirigiendo...", exito: true });
-      if (onLogin) onLogin(u);
+      if (onLogin) onLogin(creado.usuario);
       setTimeout(() => navigate("/"), 1000);
     } catch (err) {
       setMensaje({ texto: err.message, exito: false });
@@ -84,73 +96,73 @@ export default function Registro({ onLogin }) {
   return (
     <div className="pagina-interna" style={{ paddingTop: "60px" }}>
       <Link to="/" className="volver-inicio-superior">
-        <span>←</span> Inicio
+        <span aria-hidden="true">←</span> Inicio
       </Link>
 
-      <main>
-        <div
-          className="ficha"
-          style={{ maxWidth: "420px", margin: "40px auto", textAlign: "left" }}
-        >
-          <h2 style={{ textAlign: "center", color: "var(--dorado)" }}>
-            Crear Cuenta
-          </h2>
+      <header className="cabecera">
+        <h1>CREAR CUENTA</h1>
+        <p>Regístrate para guardar favoritos y publicar tus propias reseñas</p>
+      </header>
 
-          <form
-            id="formRegistro"
-            onSubmit={manejarSubmit}
-            style={{ display: "flex", flexDirection: "column", gap: "10px" }}
-          >
-            <label htmlFor="usuario">Nombre de usuario:</label>
+      <main className="contenido" style={{ maxWidth: "460px" }}>
+        <form onSubmit={manejarSubmit} className="resena" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          <label>
+            Usuario (6 a 20 caracteres, sin espacios):
             <input
-              id="usuario"
               type="text"
               value={usuario}
               onChange={manejarCambioSinEspacios(setUsuario)}
+              placeholder="ej. cinefilo_777"
               required
+              style={{ width: "100%", marginTop: "4px" }}
             />
+          </label>
 
-            <label htmlFor="clave">Contraseña:</label>
+          <label>
+            Correo electrónico:
             <input
-              id="clave"
+              type="email"
+              value={correo}
+              onChange={(e) => setCorreo(e.target.value)}
+              placeholder="tu@correo.com"
+              required
+              style={{ width: "100%", marginTop: "4px" }}
+            />
+          </label>
+
+          <label>
+            Contraseña (6 a 20 caracteres):
+            <input
               type="password"
               value={clave}
               onChange={manejarCambioSinEspacios(setClave)}
+              placeholder="••••••"
               required
+              style={{ width: "100%", marginTop: "4px" }}
             />
+          </label>
 
-            <label htmlFor="fechaNac">Fecha de nacimiento:</label>
+          <label>
+            Fecha de nacimiento:
             <input
-              id="fechaNac"
               type="date"
               value={fechaNac}
               onChange={(e) => setFechaNac(e.target.value)}
-              style={{ fontFamily: "inherit" }}
               required
+              style={{ width: "100%", marginTop: "4px" }}
             />
+          </label>
 
-            {mensaje.texto && (
-              <p
-                id="mensaje"
-                style={{
-                  color: mensaje.exito ? "#4caf50" : "var(--dorado)",
-                  textAlign: "center",
-                  fontWeight: "bold"
-                }}
-              >
-                {mensaje.texto}
-              </p>
-            )}
+          {mensaje.texto && (
+            <p style={{ color: mensaje.exito ? "#4ade80" : "#f87171", margin: 0 }}>
+              {mensaje.texto}
+            </p>
+          )}
 
-            <button
-              type="submit"
-              disabled={enviando}
-              style={{ marginTop: "10px" }}
-            >
-              {enviando ? "Creando cuenta..." : "Registrarme"}
-            </button>
-          </form>
-        </div>
+          <button type="submit" disabled={enviando}>
+            {enviando ? "Creando cuenta..." : "Crear cuenta"}
+          </button>
+        </form>
       </main>
     </div>
   );

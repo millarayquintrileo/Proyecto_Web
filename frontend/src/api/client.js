@@ -4,10 +4,7 @@ const STORAGE_USUARIOS = "cinebit_usuarios";
 const STORAGE_RESENAS = "cinebit_resenas";
 
 function leerUsuarios() {
-  const guardado = localStorage.getItem(STORAGE_USUARIOS);
-  if (guardado) return JSON.parse(guardado);
-  localStorage.setItem(STORAGE_USUARIOS, JSON.stringify(USUARIOS_INICIALES));
-  return { ...USUARIOS_INICIALES };
+  return JSON.parse(localStorage.getItem(STORAGE_USUARIOS) || "{}");
 }
 
 function guardarUsuarios(usuarios) {
@@ -15,17 +12,14 @@ function guardarUsuarios(usuarios) {
 }
 
 function leerResenas() {
-  const guardado = localStorage.getItem(STORAGE_RESENAS);
-  if (guardado) return JSON.parse(guardado);
-  localStorage.setItem(STORAGE_RESENAS, JSON.stringify(RESENAS_INICIALES));
-  return [...RESENAS_INICIALES];
+  return JSON.parse(localStorage.getItem(STORAGE_RESENAS) || "[]");
 }
 
 function guardarResenas(resenas) {
   localStorage.setItem(STORAGE_RESENAS, JSON.stringify(resenas));
 }
 
-// ===== PELÍCULAS (DESDE EL BACKEND / MONGODB) =====
+// ===== PELÍCULAS (DESDE MONGODB) =====
 export async function obtenerPeliculas() {
   const res = await fetch(`${API_URL}/peliculas`);
   if (!res.ok) throw new Error("Error al cargar las películas desde el servidor.");
@@ -36,6 +30,107 @@ export async function obtenerPeliculaPorId(id) {
   const res = await fetch(`${API_URL}/peliculas/${id}`);
   if (!res.ok) throw new Error("Película no encontrada.");
   return res.json();
+}
+
+// ===== USUARIOS Y AUTENTICACIÓN (CONECTADO A /api/usuarios Y /api/login) =====
+export async function registrarUsuario({ usuario, correo, clave, fechaNacimiento }) {
+  const res = await fetch(`${API_URL}/usuarios`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({
+      usuario: usuario.trim(),
+      correo: (correo || `${usuario.trim().toLowerCase()}@cinebit.cl`).trim(),
+      clave,
+      fechaNac: fechaNacimiento
+    })
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "No se pudo crear la cuenta.");
+  }
+
+  const usuarios = leerUsuarios();
+  const nombre = data.usuario.usuario;
+  usuarios[nombre] = {
+    correo: data.usuario.correo,
+    fechaNacimiento,
+    favoritos: usuarios[nombre]?.favoritos || []
+  };
+  guardarUsuarios(usuarios);
+
+  return data.usuario;
+}
+
+export async function iniciarSesion({ usuario, clave }) {
+  const res = await fetch(`${API_URL}/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ usuario: usuario.trim(), clave })
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Usuario o contraseña incorrectos.");
+  }
+  return data.usuario;
+}
+
+export async function obtenerSesionActiva() {
+  const res = await fetch(`${API_URL}/login/sesion`, {
+    credentials: "include"
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.usuario;
+}
+
+export async function cerrarSesionBackend() {
+  await fetch(`${API_URL}/login/logout`, {
+    method: "POST",
+    credentials: "include"
+  }).catch(() => {});
+}
+
+// ===== PERFIL Y FAVORITOS =====
+export async function obtenerPerfil(usuario) {
+  const sesion = await obtenerSesionActiva().catch(() => null);
+  const usuarios = leerUsuarios();
+  const datos = usuarios[usuario] || { fechaNacimiento: "", favoritos: [] };
+  const todasResenas = leerResenas();
+  const misResenas = todasResenas.filter((r) => r.autor === usuario);
+
+  const todasPeliculas = await obtenerPeliculas().catch(() => []);
+  const peliculasFavoritas = todasPeliculas.filter((p) =>
+    (datos.favoritos || []).includes(p.id)
+  );
+
+  return {
+    usuario,
+    correo: sesion?.correo || datos.correo || "",
+    fechaNacimiento: sesion?.fechaNacimiento
+      ? String(sesion.fechaNacimiento).slice(0, 10)
+      : datos.fechaNacimiento,
+    favoritos: peliculasFavoritas,
+    resenas: misResenas
+  };
+}
+
+export async function alternarFavorito(usuario, peliculaId) {
+  if (!usuario) throw new Error("Inicia sesión para guardar favoritos.");
+  const usuarios = leerUsuarios();
+  if (!usuarios[usuario]) {
+    usuarios[usuario] = { fechaNacimiento: "", favoritos: [] };
+  }
+  const lista = usuarios[usuario].favoritos || [];
+  const existe = lista.includes(peliculaId);
+  usuarios[usuario].favoritos = existe
+    ? lista.filter((id) => id !== peliculaId)
+    : [...lista, peliculaId];
+  guardarUsuarios(usuarios);
+  return !existe;
 }
 
 // ===== RESEÑAS =====
@@ -63,8 +158,7 @@ export async function crearResena({ peliculaId, autor, estrellas, texto }) {
     texto: texto.trim(),
     createdAt: new Date().toISOString()
   };
-  const actualizadas = [nueva, ...leerResenas()];
-  guardarResenas(actualizadas);
+  guardarResenas([nueva, ...leerResenas()]);
   return nueva;
 }
 
@@ -96,76 +190,4 @@ export async function eliminarResena(id, autor) {
     throw new Error("No tienes permiso para eliminar la reseña de otro usuario.");
   }
   guardarResenas(todas.filter((r) => r._id !== id));
-}
-
-// ===== USUARIOS, LOGIN Y FAVORITOS =====
-export async function registrarUsuario({ usuario, clave, fechaNacimiento }) {
-  const nombre = usuario.trim();
-  if (!nombre || !clave) {
-    throw new Error("Debes ingresar un usuario y una contraseña.");
-  }
-  const usuarios = leerUsuarios();
-  const existe = Object.keys(usuarios).some(
-    (u) => u.toLowerCase() === nombre.toLowerCase()
-  );
-  if (existe) {
-    throw new Error("Ese nombre de usuario ya está registrado.");
-  }
-  usuarios[nombre] = {
-    clave,
-    fechaNacimiento: fechaNacimiento || "",
-    favoritos: []
-  };
-  guardarUsuarios(usuarios);
-  return { usuario: nombre, fechaNacimiento };
-}
-
-export async function iniciarSesion({ usuario, clave }) {
-  const nombre = usuario.trim();
-  const usuarios = leerUsuarios();
-  const claveExacta = Object.keys(usuarios).find(
-    (u) => u.toLowerCase() === nombre.toLowerCase()
-  );
-
-  if (!claveExacta) {
-    throw new Error("El usuario no existe. Crea una cuenta primero.");
-  }
-  if (usuarios[claveExacta].clave !== clave) {
-    throw new Error("Contraseña incorrecta.");
-  }
-  return { usuario: claveExacta };
-}
-
-export async function obtenerPerfil(usuario) {
-  const usuarios = leerUsuarios();
-  const datos = usuarios[usuario] || { fechaNacimiento: "", favoritos: [] };
-  const todasResenas = leerResenas();
-  const misResenas = todasResenas.filter((r) => r.autor === usuario);
-
-  const todasPeliculas = await obtenerPeliculas();
-  const peliculasFavoritas = todasPeliculas.filter((p) =>
-    datos.favoritos.includes(p.id)
-  );
-
-  return {
-    usuario,
-    fechaNacimiento: datos.fechaNacimiento,
-    favoritos: peliculasFavoritas,
-    resenas: misResenas
-  };
-}
-
-export async function alternarFavorito(usuario, peliculaId) {
-  if (!usuario) throw new Error("Inicia sesión para guardar favoritos.");
-  const usuarios = leerUsuarios();
-  if (!usuarios[usuario]) {
-    usuarios[usuario] = { clave: "", fechaNacimiento: "", favoritos: [] };
-  }
-  const lista = usuarios[usuario].favoritos || [];
-  const existe = lista.includes(peliculaId);
-  usuarios[usuario].favoritos = existe
-    ? lista.filter((id) => id !== peliculaId)
-    : [...lista, peliculaId];
-  guardarUsuarios(usuarios);
-  return !existe;
 }

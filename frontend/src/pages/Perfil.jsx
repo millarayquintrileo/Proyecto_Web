@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   obtenerPerfil,
   obtenerPeliculas,
-  obtenerResenas,
   alternarFavorito
 } from "../api/client";
 import { Cargando } from "../components/EstadoUI";
@@ -23,63 +22,22 @@ export default function Perfil({ usuarioActivo }) {
     }
     try {
       setCargando(true);
-      const listaPelis = await obtenerPeliculas().catch(() => []);
+      const [listaPelis, dataPerfil] = await Promise.all([
+        obtenerPeliculas().catch(() => []),
+        obtenerPerfil(usuarioActivo).catch(() => null)
+      ]);
+
       const mapa = {};
       listaPelis.forEach((p) => {
         mapa[p.id] = p;
       });
       setMapaPeliculas(mapa);
 
-      let dataPerfil = null;
-      try {
-        dataPerfil = await obtenerPerfil(usuarioActivo);
-      } catch {
-        dataPerfil = null;
-      }
-
-      // Combinar favoritos guardados en localStorage + backend
-      const todosFavoritos = JSON.parse(localStorage.getItem("favoritos_cinebit") || "{}");
-      const idsLocales = (todosFavoritos[usuarioActivo] || []).map((x) =>
-        String(x).toLowerCase()
-      );
-      const favsBackend = dataPerfil?.favoritos || [];
-      const idsBackend = favsBackend.map((p) =>
-        String(typeof p === "string" ? p : p.id).toLowerCase()
-      );
-      const idsUnicos = Array.from(new Set([...idsBackend, ...idsLocales]));
-
-      const favoritosCompletos = idsUnicos
-        .map((idPeli) => {
-          const objBackend = favsBackend.find(
-            (p) => String(typeof p === "string" ? p : p.id).toLowerCase() === idPeli
-          );
-          const peliCatalogo = listaPelis.find(
-            (p) => String(p.id).toLowerCase() === idPeli
-          );
-          return (typeof objBackend === "object" && objBackend) || peliCatalogo || null;
-        })
+      const favoritosCompletos = (dataPerfil?.favoritos || [])
+        .map((fav) => (typeof fav === "object" ? fav : mapa[fav]))
         .filter(Boolean);
 
-      // Obtener solo las reseñas escritas por el usuario activo
-      let resenasUsuario = (dataPerfil?.resenas || []).filter(
-        (r) => r.autor === usuarioActivo
-      );
-      if (resenasUsuario.length === 0 && listaPelis.length > 0) {
-        const todasPorPeli = await Promise.all(
-          listaPelis.map((p) =>
-            obtenerResenas(p.id)
-              .then((res) =>
-                res
-                  .filter((r) => r.autor === usuarioActivo)
-                  .map((r) => ({ ...r, peliculaId: p.id }))
-              )
-              .catch(() => [])
-          )
-        );
-        resenasUsuario = todasPorPeli.flat();
-      }
-
-      const usuariosLocales = JSON.parse(localStorage.getItem("usuarios") || "{}");
+      const usuariosLocales = JSON.parse(localStorage.getItem("cinebit_usuarios") || "{}");
       const fechaNac =
         dataPerfil?.fechaNacimiento ||
         usuariosLocales[usuarioActivo]?.fechaNacimiento ||
@@ -88,9 +46,10 @@ export default function Perfil({ usuarioActivo }) {
 
       setPerfil({
         usuario: usuarioActivo,
+        correo: dataPerfil?.correo || "",
         fechaNacimiento: fechaNac,
         favoritos: favoritosCompletos,
-        resenas: resenasUsuario
+        resenas: dataPerfil?.resenas || []
       });
     } finally {
       setCargando(false);
@@ -104,107 +63,72 @@ export default function Perfil({ usuarioActivo }) {
   const quitarFavorito = async (peliculaId) => {
     try {
       await alternarFavorito(usuarioActivo, peliculaId);
-    } catch {
-      // Continúa limpiando localmente
+      setPerfil((prev) => ({
+        ...prev,
+        favoritos: prev.favoritos.filter((p) => p.id !== peliculaId)
+      }));
+    } catch (err) {
+      alert(err.message);
     }
-    const todosFavoritos = JSON.parse(localStorage.getItem("favoritos_cinebit") || "{}");
-    if (todosFavoritos[usuarioActivo]) {
-      todosFavoritos[usuarioActivo] = todosFavoritos[usuarioActivo].filter(
-        (id) => String(id).toLowerCase() !== String(peliculaId).toLowerCase()
-      );
-      localStorage.setItem("favoritos_cinebit", JSON.stringify(todosFavoritos));
-    }
-    setPerfil((prev) => ({
-      ...prev,
-      favoritos: prev.favoritos.filter((p) => p.id !== peliculaId)
-    }));
   };
 
   return (
     <div className="pagina-interna" style={{ paddingTop: "60px" }}>
       <Link className="volver-inicio-superior" to="/">
-        <span>←</span> Inicio
+        <span aria-hidden="true">←</span> Inicio
       </Link>
 
       <header className="cabecera">
-        <h1>Perfil de Usuario</h1>
+        <h1>PERFIL DE USUARIO</h1>
+        <p>Tu actividad, películas favoritas y reseñas publicadas</p>
       </header>
 
       <main className="contenedor-perfil">
         {!usuarioActivo ? (
+          <section className="perfil">
+            <img className="avatar" src={AVATAR_DEFAULT} alt="Avatar invitado" />
+            <h2 className="perfil-nombre">No has iniciado sesión</h2>
+            <p className="perfil-info">
+              Inicia sesión desde el{" "}
+              <Link className="enlace-dorado" to="/">Inicio</Link> o{" "}
+              <Link className="enlace-dorado" to="/registro">crea una cuenta</Link>{" "}
+              para ver tu perfil y guardar tus películas favoritas.
+            </p>
+          </section>
+        ) : cargando ? (
+          <Cargando mensaje="Cargando perfil..." />
+        ) : (
           <>
             <section className="perfil">
-              <img className="avatar" src={AVATAR_DEFAULT} alt="Avatar" />
-              <h3 className="perfil-nombre">Invitado (Sin sesión iniciada)</h3>
+              <img className="avatar" src={AVATAR_DEFAULT} alt={`Avatar de ${perfil.usuario}`} />
+              <h2 className="perfil-nombre">{perfil.usuario}</h2>
+              {perfil.correo && (
+                <p className="perfil-info">Correo: {perfil.correo}</p>
+              )}
+              {perfil.fechaNacimiento && (
+                <p className="perfil-info">Fecha de nacimiento: {perfil.fechaNacimiento}</p>
+              )}
               <p className="perfil-info">
-                Debes{" "}
-                <Link to="/" className="enlace-dorado">
-                  iniciar sesión
-                </Link>{" "}
-                o{" "}
-                <Link to="/registro" className="enlace-dorado">
-                  crear una cuenta
-                </Link>{" "}
-                para ver tu perfil.
+                <strong>{perfil.favoritos.length}</strong> película(s) favorita(s) ·{" "}
+                <strong>{perfil.resenas.length}</strong> reseña(s) publicada(s)
               </p>
             </section>
 
             <section className="seccion-perfil">
-              <h2 className="titulo-seccion-perfil">Lista de favoritos</h2>
-              <div className="grid-favoritos">
+              <h2 className="titulo-seccion-perfil">Mis películas favoritas</h2>
+              {perfil.favoritos.length === 0 ? (
                 <p className="mensaje-vacio-perfil">
-                  Inicia sesión para ver tus películas favoritas.
+                  Aún no tienes películas favoritas. Entra a cualquier película en el{" "}
+                  <Link className="enlace-dorado" to="/catalogo">Catálogo</Link> y agrégala a favoritos.
                 </p>
-              </div>
-            </section>
-
-            <section className="seccion-perfil">
-              <h2 className="titulo-seccion-perfil">Mis reseñas publicadas</h2>
-              <div className="lista-resenas-perfil">
-                <p className="mensaje-vacio-perfil">
-                  Inicia sesión para ver tus reseñas.
-                </p>
-              </div>
-            </section>
-          </>
-        ) : cargando || !perfil ? (
-          <Cargando mensaje="Cargando tu perfil cinéfilo..." />
-        ) : (
-          <>
-            {/* Tarjeta del usuario */}
-            <section className="perfil">
-              <img className="avatar" src={AVATAR_DEFAULT} alt="Avatar" />
-              <h3 id="nombre" className="perfil-nombre">
-                {perfil.usuario}
-              </h3>
-              {perfil.fechaNacimiento && (
-                <p id="infoExtraUsuario" className="perfil-info">
-                  Fecha de nacimiento: {perfil.fechaNacimiento}
-                </p>
-              )}
-            </section>
-
-            {/* Sección de Favoritos */}
-            <section className="seccion-perfil">
-              <h2 className="titulo-seccion-perfil">Lista de favoritos</h2>
-              <div id="favorites" className="grid-favoritos">
-                {perfil.favoritos.length === 0 ? (
-                  <p className="mensaje-vacio-perfil">
-                    Aún no has añadido películas a tus favoritos. ¡Explora el
-                    catálogo y marca tus preferidas!
-                  </p>
-                ) : (
-                  perfil.favoritos.map((peli) => (
-                    <div key={peli.id} className="tarjeta tarjeta-perfil-item">
-                      <Link
-                        to={`/pelicula/${peli.id}`}
-                        style={{ textDecoration: "none", color: "inherit" }}
-                      >
-                        <img
-                          src={peli.poster || peli.imagen}
-                          alt={peli.titulo}
-                        />
+              ) : (
+                <div className="grid-favoritos">
+                  {perfil.favoritos.map((peli) => (
+                    <article key={peli.id} className="tarjeta tarjeta-perfil-item">
+                      <Link to={`/pelicula/${peli.id}`} style={{ textDecoration: "none", color: "inherit" }}>
+                        <img src={peli.poster} alt={`Afiche de ${peli.titulo}`} />
                         <span>{peli.titulo}</span>
+                        <small style={{ opacity: 0.75 }}>{peli.anio}</small>
                       </Link>
                       <button
                         type="button"
@@ -213,55 +137,43 @@ export default function Perfil({ usuarioActivo }) {
                       >
                         Quitar de favoritos
                       </button>
-                    </div>
-                  ))
-                )}
-              </div>
+                    </article>
+                  ))}
+                </div>
+              )}
             </section>
 
-            {/* Sección de Reseñas */}
             <section className="seccion-perfil">
-              <h2 className="titulo-seccion-perfil">Mis reseñas publicadas</h2>
-              <div className="lista-resenas-perfil" style={{ textAlign: "left" }}>
-                {perfil.resenas.length === 0 ? (
-                  <p className="mensaje-vacio-perfil">
-                    Aún no has publicado ninguna reseña.
-                  </p>
-                ) : (
-                  perfil.resenas.map((resena, index) => {
-                    const peli = mapaPeliculas[resena.peliculaId];
-                    const estrellas = Number(resena.estrellas || resena.calificacion || 0);
+              <h2 className="titulo-seccion-perfil">Mis reseñas</h2>
+              {perfil.resenas.length === 0 ? (
+                <p className="mensaje-vacio-perfil">Aún no has escrito ninguna reseña.</p>
+              ) : (
+                <div className="lista-resenas-perfil">
+                  {perfil.resenas.map((r) => {
+                    const peli = mapaPeliculas[r.peliculaId];
                     return (
-                      <article
-                        key={resena.id || resena._id || index}
-                        className="tarjeta-resena-perfil"
-                      >
+                      <article key={r._id} className="tarjeta-resena-perfil">
                         <div className="cabecera-resena-perfil">
-                          {peli ? (
-                            <Link to={`/pelicula/${peli.id}`} className="enlace-dorado">
-                              {peli.titulo}
-                            </Link>
-                          ) : (
-                            <strong className="enlace-dorado">{resena.peliculaId}</strong>
-                          )}
-                          <span className="meta-resena-perfil">
-                            {estrellas > 0 && (
-                              <span style={{ color: "var(--dorado)", marginRight: "8px" }}>
-                                {"★".repeat(estrellas)}
-                                {"☆".repeat(Math.max(0, 5 - estrellas))}
-                              </span>
+                          <strong>
+                            {peli ? (
+                              <Link className="enlace-dorado" to={`/pelicula/${peli.id}`}>
+                                {peli.titulo}
+                              </Link>
+                            ) : (
+                              r.peliculaId
                             )}
-                            {resena.fecha || ""}
+                          </strong>
+                          <span className="resena-estrellas" style={{ marginTop: 0 }}>
+                            {"★".repeat(r.estrellas)}
+                            <span className="apagadas">{"★".repeat(5 - r.estrellas)}</span>
                           </span>
                         </div>
-                        <p className="texto-resena-perfil">
-                          {resena.comentario || resena.texto}
-                        </p>
+                        <p className="texto-resena-perfil">{r.texto}</p>
                       </article>
                     );
-                  })
-                )}
-              </div>
+                  })}
+                </div>
+              )}
             </section>
           </>
         )}

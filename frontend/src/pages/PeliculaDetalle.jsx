@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   obtenerPeliculaPorId,
   obtenerResenas,
@@ -43,6 +43,18 @@ function SelectorEstrellas({ nombre, valor, onChange }) {
 
 export default function PeliculaDetalle({ usuarioActivo }) {
   const { id } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const origen = location.state?.from || (window.history.length > 1 ? "historial" : "/catalogo");
+  const textoVolver =
+    origen === "/"
+      ? "Inicio"
+      : origen === "/perfil"
+        ? "Perfil"
+        : origen === "/catalogo"
+          ? "Catálogo"
+          : "Volver";
   const [pelicula, setPelicula] = useState(null);
   const [resenas, setResenas] = useState([]);
   const [esFavorita, setEsFavorita] = useState(false);
@@ -157,9 +169,22 @@ export default function PeliculaDetalle({ usuarioActivo }) {
 
   return (
     <div className="pagina-interna">
-      <Link className="volver-inicio-superior" to="/catalogo" aria-label="Volver al catálogo">
-        <span aria-hidden="true">←</span> Catálogo
-      </Link>
+     <button
+        type="button"
+        className="volver-inicio-superior"
+        onClick={() => {
+          if (location.state?.from) {
+            navigate(location.state.from);
+          } else if (window.history.length > 1) {
+            navigate(-1);
+          } else {
+            navigate("/catalogo");
+          }
+        }}
+        aria-label={`Volver a ${textoVolver}`}
+      >
+        <span aria-hidden="true">←</span> {textoVolver}
+      </button>
 
       <header className="cabecera">
         <h1>{pelicula.titulo}</h1>
@@ -188,12 +213,12 @@ export default function PeliculaDetalle({ usuarioActivo }) {
             <button
               type="button"
               onClick={manejarFavorito}
-              style={{ marginTop: "10px", width: "100%" }}
+              className={`btn-favorito${esFavorita ? " activo" : ""}`}
+              style={{ marginTop: "12px", width: "100%" }}
             >
-              {esFavorita ? "♥ En tus favoritos (Quitar)" : "♡ Agregar a favoritos"}
+              {esFavorita ? "★ En tus favoritos" : "☆ Añadir a favoritos"}
             </button>
           )}
-
           {pelicula.imdb && (
             <div className="ver-ahora">
               <a href={pelicula.imdb} target="_blank" rel="noreferrer">

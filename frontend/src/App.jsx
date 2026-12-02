@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Catalogo from "./pages/Catalogo";
@@ -6,9 +6,23 @@ import PeliculaDetalle from "./pages/PeliculaDetalle";
 import About from "./pages/About";
 import Registro from "./pages/Registro";
 import Perfil from "./pages/Perfil";
+import { obtenerSesionActiva, cerrarSesionBackend } from "./api/client";
 
 export default function App() {
   const [usuarioActivo, setUsuarioActivo] = useState(null);
+
+  useEffect(() => {
+    obtenerSesionActiva()
+      .then((user) => {
+        if (user?.usuario) setUsuarioActivo(user.usuario);
+      })
+      .catch(() => {});
+  }, []);
+
+  const manejarLogout = async () => {
+    await cerrarSesionBackend();
+    setUsuarioActivo(null);
+  };
 
   return (
     <BrowserRouter>
@@ -19,7 +33,7 @@ export default function App() {
             <Home
               usuarioActivo={usuarioActivo}
               onLogin={(nombre) => setUsuarioActivo(nombre)}
-              onLogout={() => setUsuarioActivo(null)}
+              onLogout={manejarLogout}
             />
           }
         />

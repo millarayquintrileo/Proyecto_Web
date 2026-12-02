@@ -2,6 +2,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const { conectarDB, informarError } = require('./config/db');
 const rutasPeliculas = require('./routes/peliculas');
+const rutasUsuarios = require('./routes/usuarios');
+const rutasLogin = require('./routes/login');
 const app = express();
 const puerto = Number(process.env.PORT || 3000);
 
@@ -29,6 +31,8 @@ app.get('/api/health', async (req, res) => {
   }
 });
 app.use('/api/peliculas', rutasPeliculas);
+app.use('/api/usuarios', rutasUsuarios);
+app.use('/api/login', rutasLogin);
 app.use((req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
 app.use((error, req, res, next) => {
   informarError(error);

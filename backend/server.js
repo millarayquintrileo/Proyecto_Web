@@ -1,5 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
 const { conectarDB, informarError } = require('./config/db');
 const rutasPeliculas = require('./routes/peliculas');
 const rutasUsuarios = require('./routes/usuarios');
@@ -11,7 +13,9 @@ app.disable('x-powered-by');
 
 // Habilitar CORS para permitir peticiones desde el frontend (Vite)
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Origin', 'http://localhost:5173');
+  res.header('Access-Control-Allow-Credentials', 'true');
+  res.header('Vary', 'Origin');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.sendStatus(200);
@@ -19,7 +23,27 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
+if (!process.env.SESSION_SECRET) {
+  throw new Error('Falta SESSION_SECRET en el archivo .env');
+}
 
+app.use(session({
+  name: 'cinebit.sid',
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  store: MongoStore.create({
+    mongoUrl: process.env.MONGODB_URI,
+    dbName: 'cinebit',
+    collectionName: 'sesiones'
+  }),
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 24 * 60 * 60 * 1000
+  }
+}));
 // El ping comprueba que MongoDB responde en este momento.
 app.get('/api/health', async (req, res) => {
   try {

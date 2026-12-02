@@ -1,36 +1,40 @@
-import { PELICULAS } from "../data/peliculas";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
-let resenasMock = [
-  {
-    _id: "r1",
-    peliculaId: "interstellar",
-    autor: "Constanza",
-    estrellas: 5,
-    texto: "Obra maestra visual y sonora, imprescindible.",
-    createdAt: new Date().toISOString()
-  }
-];
-
-let usuariosMock = {
-  Constanza: { fechaNacimiento: "2003-05-14", favoritos: ["interstellar", "coco"] }
-};
-
+// ===== PELÍCULAS (Conectado al backend real + MongoDB Atlas) =====
 export async function obtenerPeliculas() {
-  await new Promise((r) => setTimeout(r, 200));
-  return PELICULAS;
+  const res = await fetch(`${API_URL}/peliculas`);
+  if (!res.ok) {
+    throw new Error("No se pudieron cargar las películas desde el servidor.");
+  }
+  return res.json();
 }
 
 export async function obtenerPeliculaPorId(id) {
-  await new Promise((r) => setTimeout(r, 150));
-  const peli = PELICULAS.find((p) => p.id === id);
-  if (!peli) throw new Error("Película no encontrada.");
-  return peli;
+  const res = await fetch(`${API_URL}/peliculas/${encodeURIComponent(id)}`);
+  if (!res.ok) {
+    throw new Error("Película no encontrada.");
+  }
+  return res.json();
+}
+
+// ===== RESEÑAS, USUARIOS Y FAVORITOS (Persistencia en localStorage) =====
+function leerStorage(clave, defecto) {
+  try {
+    const raw = localStorage.getItem(clave);
+    return raw ? JSON.parse(raw) : defecto;
+  } catch {
+    return defecto;
+  }
+}
+
+function guardarStorage(clave, valor) {
+  localStorage.setItem(clave, JSON.stringify(valor));
 }
 
 export async function obtenerResenas(peliculaId = null) {
-  await new Promise((r) => setTimeout(r, 200));
-  if (!peliculaId) return [...resenasMock];
-  return resenasMock.filter((r) => r.peliculaId === peliculaId);
+  const todas = leerStorage("resenas_cinebit", []);
+  if (!peliculaId) return todas;
+  return todas.filter((r) => String(r.peliculaId) === String(peliculaId));
 }
 
 export async function crearResena({ peliculaId, autor, estrellas, texto }) {
@@ -43,6 +47,7 @@ export async function crearResena({ peliculaId, autor, estrellas, texto }) {
     throw new Error("El comentario no puede estar vacío.");
   }
 
+  const todas = leerStorage("resenas_cinebit", []);
   const nueva = {
     _id: crypto.randomUUID(),
     peliculaId,
@@ -51,70 +56,81 @@ export async function crearResena({ peliculaId, autor, estrellas, texto }) {
     texto: texto.trim(),
     createdAt: new Date().toISOString()
   };
-  resenasMock = [nueva, ...resenasMock];
+  guardarStorage("resenas_cinebit", [nueva, ...todas]);
   return nueva;
 }
 
 export async function editarResena(id, { autor, estrellas, texto }) {
-  const idx = resenasMock.findIndex((r) => r._id === id);
+  const todas = leerStorage("resenas_cinebit", []);
+  const idx = todas.findIndex((r) => r._id === id);
   if (idx === -1) throw new Error("Reseña no encontrada.");
-  if (resenasMock[idx].autor !== autor) {
+  if (todas[idx].autor !== autor) {
     throw new Error("No tienes permiso para editar la reseña de otro usuario.");
   }
   if (!texto || !texto.trim()) {
     throw new Error("El comentario no puede quedar vacío.");
   }
 
-  resenasMock[idx] = {
-    ...resenasMock[idx],
+  todas[idx] = {
+    ...todas[idx],
     estrellas: Number(estrellas),
     texto: texto.trim()
   };
-  return resenasMock[idx];
+  guardarStorage("resenas_cinebit", todas);
+  return todas[idx];
 }
 
 export async function eliminarResena(id, autor) {
-  const resena = resenasMock.find((r) => r._id === id);
+  const todas = leerStorage("resenas_cinebit", []);
+  const resena = todas.find((r) => r._id === id);
   if (!resena) throw new Error("Reseña no encontrada.");
   if (resena.autor !== autor) {
     throw new Error("No tienes permiso para eliminar la reseña de otro usuario.");
   }
-  resenasMock = resenasMock.filter((r) => r._id !== id);
+  guardarStorage(
+    "resenas_cinebit",
+    todas.filter((r) => r._id !== id)
+  );
 }
 
 export async function registrarUsuario({ usuario, clave, fechaNacimiento }) {
-  await new Promise((r) => setTimeout(r, 250));
-  if (usuariosMock[usuario]) {
+  const usuarios = leerStorage("usuarios", {});
+  if (usuarios[usuario]) {
     throw new Error("El usuario ya existe.");
   }
-  usuariosMock[usuario] = { fechaNacimiento, favoritos: [] };
+  usuarios[usuario] = { clave, fechaNacimiento, favoritos: [] };
+  guardarStorage("usuarios", usuarios);
   return { usuario, fechaNacimiento };
 }
 
 export async function obtenerPerfil(usuario) {
-  await new Promise((r) => setTimeout(r, 200));
-  const datos = usuariosMock[usuario] || { fechaNacimiento: "", favoritos: [] };
-  const todasResenas = await obtenerResenas();
-  const misResenas = todasResenas.filter((r) => r.autor === usuario);
-  const peliculasFavoritas = PELICULAS.filter((p) => datos.favoritos.includes(p.id));
+  const usuarios = leerStorage("usuarios", {});
+  const datos = usuarios[usuario] || { fechaNacimiento: "", favoritos: [] };
+  const todosFavs = leerStorage("favoritos_cinebit", {});
+  const idsFavs = Array.from(
+    new Set([...(datos.favoritos || []), ...(todosFavs[usuario] || [])])
+  );
+
+  const todasPelis = await obtenerPeliculas().catch(() => []);
+  const peliculasFavoritas = todasPelis.filter((p) => idsFavs.includes(p.id));
+  const misResenas = await obtenerResenas();
 
   return {
     usuario,
-    fechaNacimiento: datos.fechaNacimiento,
+    fechaNacimiento: datos.fechaNacimiento || "",
     favoritos: peliculasFavoritas,
-    resenas: misResenas
+    resenas: misResenas.filter((r) => r.autor === usuario)
   };
 }
 
 export async function alternarFavorito(usuario, peliculaId) {
   if (!usuario) throw new Error("Inicia sesión para guardar favoritos.");
-  if (!usuariosMock[usuario]) {
-    usuariosMock[usuario] = { fechaNacimiento: "", favoritos: [] };
-  }
-  const lista = usuariosMock[usuario].favoritos;
+  const todosFavs = leerStorage("favoritos_cinebit", {});
+  const lista = todosFavs[usuario] || [];
   const existe = lista.includes(peliculaId);
-  usuariosMock[usuario].favoritos = existe
+  todosFavs[usuario] = existe
     ? lista.filter((id) => id !== peliculaId)
     : [...lista, peliculaId];
+  guardarStorage("favoritos_cinebit", todosFavs);
   return !existe;
 }

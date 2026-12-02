@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import { obtenerPeliculas, obtenerResenas } from "../api/client";
@@ -32,13 +32,35 @@ const CURIOSIDADES = [
   }
 ];
 
+const NOMBRES_GENEROS = {
+  accion: "Acción",
+  animacion: "Animación",
+  aventura: "Aventura",
+  cienciaficcion: "Ciencia ficción",
+  comedia: "Comedia",
+  drama: "Drama",
+  fantasia: "Fantasía",
+  musical: "Musical",
+  romance: "Romance",
+  suspenso: "Suspenso",
+  terror: "Terror"
+};
+
+function formatearGeneros(generos) {
+  if (!Array.isArray(generos) || generos.length === 0) return "";
+  return generos
+    .map((g) => NOMBRES_GENEROS[g] || g.charAt(0).toUpperCase() + g.slice(1))
+    .join(" · ");
+}
+
 function calcularEdadActual(usuarioActivo) {
   if (!usuarioActivo) return 0;
-  const usuarios = JSON.parse(localStorage.getItem("usuarios") || "{}");
+  const usuarios = JSON.parse(localStorage.getItem("cinebit_usuarios") || "{}");
   const f =
     localStorage.getItem("userBirthdate") ||
     usuarios[usuarioActivo]?.fechaNacimiento;
   if (!f) return 99;
+  // ... el resto queda igual
   const nac = new Date(f.includes("T") ? f : `${f}T00:00:00`);
   const hoy = new Date();
   if (isNaN(nac.getTime()) || nac > hoy) return 0;
@@ -50,6 +72,83 @@ function calcularEdadActual(usuarioActivo) {
     edad--;
   }
   return edad;
+}
+
+function CarruselPeliculas({ titulo, subtitulo, idTitulo, peliculas, mensajeVacio }) {
+  const carruselRef = useRef(null);
+
+  const desplazar = (direccion) => {
+    const el = carruselRef.current;
+    if (!el) return;
+    const distancia = Math.max(260, el.clientWidth * 0.75);
+    el.scrollBy({ left: direccion * distancia, behavior: "smooth" });
+  };
+
+  return (
+    <section className="inicio-bloque" aria-labelledby={idTitulo}>
+      <h2 id={idTitulo}>{titulo}</h2>
+      {subtitulo && <p className="inicio-ayuda">{subtitulo}</p>}
+
+      {peliculas.length === 0 ? (
+        <p className="inicio-vacio">
+          {mensajeVacio || "Aún no hay películas suficientes en esta sección."}
+        </p>
+      ) : (
+        <div className="carrusel-caja">
+          <button
+            type="button"
+            className="flecha"
+            aria-label={`Desplazar ${titulo} hacia la izquierda`}
+            onClick={() => desplazar(-1)}
+          >
+            ‹
+          </button>
+
+          <div className="carrusel" ref={carruselRef}>
+            {peliculas.map((peli) => {
+              const textoGeneros = formatearGeneros(peli.generos);
+              return (
+                <Link key={peli.id} to={`/pelicula/${peli.id}`} className="tarjeta">
+                  <img src={peli.poster || "/logo.png"} alt={`Afiche de ${peli.titulo}`} />
+                  <span className="inicio-titulo-peli">
+                    {peli.titulo} ({peli.anio})
+                  </span>
+                  <span className="nota-media">
+                    {peli.promedio == null ? (
+                      "Sin calificaciones"
+                    ) : (
+                      <>
+                        <span className="inicio-estrellas">
+                          <span>{"★".repeat(Math.round(peli.promedio))}</span>
+                          <span className="apagadas">
+                            {"☆".repeat(5 - Math.round(peli.promedio))}
+                          </span>
+                        </span>
+                        <br />
+                        {peli.promedio.toFixed(1)} / 5
+                      </>
+                    )}
+                  </span>
+                  {textoGeneros && (
+                    <span className="inicio-generos">{textoGeneros}</span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className="flecha"
+            aria-label={`Desplazar ${titulo} hacia la derecha`}
+            onClick={() => desplazar(1)}
+          >
+            ›
+          </button>
+        </div>
+      )}
+    </section>
+  );
 }
 
 export default function Home({ usuarioActivo, onLogin, onLogout }) {
@@ -70,8 +169,6 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
       setError(null);
       const dataPelis = await obtenerPeliculas();
       setPeliculas(dataPelis);
-
-      // Obtiene las reseñas de todas las películas para calcular rankings y "Reseñas populares"
       const listasResenas = await Promise.all(
         dataPelis.map((p) =>
           obtenerResenas(p.id)
@@ -113,7 +210,6 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
     navigate(`/pelicula/${elegida.id}`);
   };
 
-  // Estadísticas por película (promedio y cantidad de reseñas)
   const peliculasConStats = peliculas.map((p) => {
     const resPeli = todasResenas.filter((r) => r.peliculaId === p.id);
     const notas = resPeli.map((r) => Number(r.estrellas)).filter((n) => n >= 1 && n <= 5);
@@ -133,28 +229,25 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
     .sort((a, b) => b.cantidadResenas - a.cantidadResenas || (b.promedio ?? -1) - (a.promedio ?? -1))
     .slice(0, 12);
 
-  const conCalificacion = filtradas.filter((p) => p.promedio != null);
-  const mejorValoradas = (
-    conCalificacion.length > 0
-      ? [...conCalificacion].sort((a, b) => (b.promedio ?? -1) - (a.promedio ?? -1))
-      : populares
-  ).slice(0, 12);
+  const UMBRAL_MEJOR_VALORADAS = 3.5;
+  const mejorValoradas = filtradas
+    .filter((p) => p.promedio != null && p.promedio >= UMBRAL_MEJOR_VALORADAS)
+    .sort((a, b) => (b.promedio ?? -1) - (a.promedio ?? -1))
+    .slice(0, 12);
 
   const recomendadas = filtradas.slice().reverse().slice(0, 12);
 
-  // Reseñas populares filtradas por edad del usuario activo (como en index.js)
   const edadUsuario = calcularEdadActual(usuarioActivo);
   const resenasDisponibles = todasResenas
     .filter((r) => r.peliculaEdad <= edadUsuario && r.texto && r.texto.trim())
     .sort((a, b) => Number(b.estrellas || 0) - Number(a.estrellas || 0));
 
-  // Cifras de "Cine en números"
-  const todosFavoritos = JSON.parse(localStorage.getItem("favoritos_cinebit") || "{}");
-  const totalFavoritos = Object.values(todosFavoritos).reduce(
-    (acc, lista) => acc + (Array.isArray(lista) ? lista.length : 0),
+const usuariosGuardados = JSON.parse(localStorage.getItem("cinebit_usuarios") || "{}");
+  const totalFavoritos = Object.values(usuariosGuardados).reduce(
+    (acc, datos) => acc + (Array.isArray(datos?.favoritos) ? datos.favoritos.length : 0),
     0
   );
-  const usuariosLocales = Object.keys(JSON.parse(localStorage.getItem("usuarios") || "{}")).length;
+  const usuariosLocales = Object.keys(usuariosGuardados).length;
   const totalUsuarios = Math.max(usuariosLocales, usuarioActivo ? 1 : 0);
 
   const curiosidadActual = CURIOSIDADES[indiceCuriosidad];
@@ -298,68 +391,25 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
 
           {!cargando && !error && (
             <>
-              <section className="inicio-bloque" aria-labelledby="tituloPopulares">
-                <h2 id="tituloPopulares">Películas populares</h2>
-                <div className="carrusel-caja">
-                  <div className="carrusel">
-                    {populares.map((peli) => (
-                      <Link key={peli.id} to={`/pelicula/${peli.id}`} className="tarjeta">
-                        <img src={peli.poster || "/logo.png"} alt={`Afiche de ${peli.titulo}`} />
-                        <span className="inicio-titulo-peli">{peli.titulo} ({peli.anio})</span>
-                        <span className="nota-media">
-                          <span className="inicio-estrellas">
-                            <span>{"★".repeat(Math.round(peli.promedio || 0))}</span>
-                            <span className="apagadas">{"☆".repeat(5 - Math.round(peli.promedio || 0))}</span>
-                          </span>{" "}
-                          <span>{peli.promedio == null ? "Sin calificaciones" : `${peli.promedio.toFixed(1)} / 5`}</span>
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </section>
-
-              <section className="inicio-bloque" aria-labelledby="tituloPositivas">
-                <h2 id="tituloPositivas">Mejor valoradas</h2>
-                <div className="carrusel-caja">
-                  <div className="carrusel">
-                    {mejorValoradas.map((peli) => (
-                      <Link key={peli.id} to={`/pelicula/${peli.id}`} className="tarjeta">
-                        <img src={peli.poster || "/logo.png"} alt={`Afiche de ${peli.titulo}`} />
-                        <span className="inicio-titulo-peli">{peli.titulo} ({peli.anio})</span>
-                        <span className="nota-media">
-                          <span className="inicio-estrellas">
-                            <span>{"★".repeat(Math.round(peli.promedio || 0))}</span>
-                            <span className="apagadas">{"☆".repeat(5 - Math.round(peli.promedio || 0))}</span>
-                          </span>{" "}
-                          <span>{peli.promedio == null ? "Sin calificaciones" : `${peli.promedio.toFixed(1)} / 5`}</span>
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </section>
-
-              <section className="inicio-bloque" aria-labelledby="tituloRecomendadas">
-                <h2 id="tituloRecomendadas">Recomendadas para ti</h2>
-                <div className="carrusel-caja">
-                  <div className="carrusel">
-                    {recomendadas.map((peli) => (
-                      <Link key={peli.id} to={`/pelicula/${peli.id}`} className="tarjeta">
-                        <img src={peli.poster || "/logo.png"} alt={`Afiche de ${peli.titulo}`} />
-                        <span className="inicio-titulo-peli">{peli.titulo} ({peli.anio})</span>
-                        <span className="nota-media">
-                          <span className="inicio-estrellas">
-                            <span>{"★".repeat(Math.round(peli.promedio || 0))}</span>
-                            <span className="apagadas">{"☆".repeat(5 - Math.round(peli.promedio || 0))}</span>
-                          </span>{" "}
-                          <span>{peli.promedio == null ? "Sin calificaciones" : `${peli.promedio.toFixed(1)} / 5`}</span>
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </section>
+              <CarruselPeliculas
+  titulo="PELÍCULAS POPULARES"
+  subtitulo="Ordenadas por cantidad de reseñas."
+  idTitulo="tituloPopulares"
+  peliculas={populares}
+/>
+<CarruselPeliculas
+  titulo="MEJOR VALORADAS"
+  subtitulo="Según el promedio de estrellas de la comunidad."
+  idTitulo="tituloPositivas"
+  peliculas={mejorValoradas}
+  mensajeVacio="Aún no hay películas con promedio de 3.5 estrellas o más."
+/>
+<CarruselPeliculas
+  titulo="RECOMENDADAS PARA TI"
+  subtitulo="Explora nuevas películas; tus favoritos y calificaciones ayudarán a personalizar esta sección"
+  idTitulo="tituloRecomendadas"
+  peliculas={recomendadas}
+/>
             </>
           )}
         </section>

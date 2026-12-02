@@ -1,118 +1,108 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { iniciarSesion } from "../api/client";
 
 export default function Header({ usuarioActivo, onLogin, onLogout }) {
+  const detailsRef = useRef(null);
+  const navigate = useNavigate();
   const [nombreInput, setNombreInput] = useState("");
   const [claveInput, setClaveInput] = useState("");
   const [errorLogin, setErrorLogin] = useState("");
-  const detailsRef = useRef(null);
-  const navigate = useNavigate();
+  const [validando, setValidando] = useState(false);
 
-  const cerrarPanel = () => {
-    if (detailsRef.current) {
-      detailsRef.current.open = false;
-    }
-  };
-
-  const manejarLogin = (e) => {
+  const manejarLogin = async (e) => {
     e.preventDefault();
     const nombre = nombreInput.trim();
     if (!nombre || !claveInput) {
       setErrorLogin("Completa usuario y contraseña.");
       return;
     }
-    setErrorLogin("");
-    onLogin(nombre);
-    setNombreInput("");
-    setClaveInput("");
-    cerrarPanel();
-  };
-
-  const manejarSalir = () => {
-    onLogout();
-    cerrarPanel();
+    try {
+      setValidando(true);
+      setErrorLogin("");
+      const { usuario } = await iniciarSesion({ usuario: nombre, clave: claveInput });
+      onLogin(usuario);
+      setNombreInput("");
+      setClaveInput("");
+      if (detailsRef.current) detailsRef.current.open = false;
+    } catch (err) {
+      setErrorLogin(err.message);
+    } finally {
+      setValidando(false);
+    }
   };
 
   return (
     <header className="cabecera con-sesion">
-      <details className="sesion-caja" id="sesionCaja" ref={detailsRef}>
-        <summary id="resumenSesion">
+      <details className="sesion-caja" ref={detailsRef}>
+        <summary>
           {usuarioActivo ? `${usuarioActivo} ▾` : "Iniciar sesión ▾"}
         </summary>
 
         <div className="sesion-panel">
-          <h3 id="titulo-login">
-            {usuarioActivo ? `Hola, ${usuarioActivo}` : "Inicia sesión"}
-          </h3>
-
-          {!usuarioActivo ? (
-            <form id="formLogin" onSubmit={manejarLogin}>
-              <input
-                id="usuario"
-                type="text"
-                placeholder="Nombre de usuario"
-                value={nombreInput}
-                onChange={(e) => setNombreInput(e.target.value)}
-                required
-              />
-              <input
-                id="clave"
-                type="password"
-                placeholder="Contraseña"
-                value={claveInput}
-                onChange={(e) => setClaveInput(e.target.value)}
-                required
-              />
-              <button type="submit">Entrar</button>
-              <Link
-                to="/registro"
-                onClick={cerrarPanel}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  textAlign: "center",
-                  marginTop: "10px",
-                  fontSize: "0.85rem",
-                  color: "var(--dorado)",
-                  textDecoration: "underline",
-                }}
-              >
-                ¿No tienes cuenta?
-              </Link>
-            </form>
-          ) : (
+          {usuarioActivo ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
+              <h3>Hola, {usuarioActivo}</h3>
               <button
                 type="button"
-                id="perfil"
                 onClick={() => {
-                  cerrarPanel();
+                  if (detailsRef.current) detailsRef.current.open = false;
                   navigate("/perfil");
                 }}
               >
                 Ver perfil
               </button>
-              <button type="button" id="salir" onClick={manejarSalir}>
+              <button
+                type="button"
+                onClick={() => {
+                  onLogout();
+                  if (detailsRef.current) detailsRef.current.open = false;
+                }}
+              >
                 Cerrar sesión
               </button>
             </div>
+          ) : (
+            <>
+              <h3>Inicia sesión</h3>
+              <form onSubmit={manejarLogin}>
+                <input
+                  type="text"
+                  placeholder="Nombre de usuario"
+                  aria-label="Nombre de usuario"
+                  value={nombreInput}
+                  onChange={(e) => setNombreInput(e.target.value)}
+                />
+                <input
+                  type="password"
+                  placeholder="Contraseña"
+                  aria-label="Contraseña"
+                  value={claveInput}
+                  onChange={(e) => setClaveInput(e.target.value)}
+                />
+                {errorLogin && <p id="mensaje">{errorLogin}</p>}
+                <button type="submit" disabled={validando}>
+                  {validando ? "Entrando..." : "Entrar"}
+                </button>
+              </form>
+              <p style={{ margin: "12px 0" }}>
+                <Link to="/registro">¿No tienes cuenta?</Link>
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (detailsRef.current) detailsRef.current.open = false;
+                }}
+              >
+                Entrar como invitado
+              </button>
+            </>
           )}
-
-          {errorLogin && <p id="mensaje">{errorLogin}</p>}
-
-          <p>
-            <Link to="/" onClick={cerrarPanel}>
-              Entrar como invitado
-            </Link>
-          </p>
         </div>
       </details>
 
-      <Link to="/" style={{ textDecoration: "none", color: "inherit" }}>
-        <h1>
-          <img className="logo" src="/logo.png" alt="Logo CineBit" />
-          Películas épicas 777
-        </h1>
+      <Link to="/" style={{ textDecoration: "none" }}>
+        <h1>PELICULAS EPICAS 777</h1>
       </Link>
       <p>Donde la magia del cine es mágica</p>
     </header>

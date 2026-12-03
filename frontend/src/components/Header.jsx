@@ -88,21 +88,20 @@ export default function Header({ usuarioActivo, onLogin, onLogout }) {
               <p style={{ margin: "12px 0" }}>
                 <Link to="/registro">¿No tienes cuenta?</Link>
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (detailsRef.current) detailsRef.current.open = false;
-                }}
-              >
-                Entrar como invitado
-              </button>
             </>
           )}
         </div>
       </details>
 
       <Link to="/" style={{ textDecoration: "none" }}>
-        <h1>PELICULAS EPICAS 777</h1>
+        <h1>
+          <img
+            src="/imagenes/logo.png"
+            alt="Logo de CineBit"
+            className="logo"
+          />
+          PELICULAS EPICAS 777
+        </h1>
       </Link>
       <p>Donde la magia del cine es mágica</p>
     </header>

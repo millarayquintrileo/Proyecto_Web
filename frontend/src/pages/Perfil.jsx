@@ -2,18 +2,31 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   obtenerPerfil,
-  obtenerPeliculas,
-  alternarFavorito
+  alternarFavorito,
+  actualizarDescripcion
 } from "../api/client";
-import { Cargando } from "../components/EstadoUI";
+import { Cargando, MensajeError, EstadoVacio } from "../components/EstadoUI";
 
-const AVATAR_DEFAULT =
-  "https://static.vecteezy.com/system/resources/previews/009/734/564/non_2x/default-avatar-profile-icon-of-social-media-user-vector.jpg";
+function formatearFechaIngreso(fechaStr) {
+  if (!fechaStr) return "";
+  const fecha = new Date(fechaStr);
+  if (Number.isNaN(fecha.getTime())) return "";
+  return fecha.toLocaleDateString("es-CL", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric"
+  });
+}
 
 export default function Perfil({ usuarioActivo }) {
   const [perfil, setPerfil] = useState(null);
-  const [mapaPeliculas, setMapaPeliculas] = useState({});
   const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Estado para "Sobre mí"
+  const [editandoBio, setEditandoBio] = useState(false);
+  const [textoBio, setTextoBio] = useState("");
+  const [guardandoBio, setGuardandoBio] = useState(false);
 
   const cargarPerfil = async () => {
     if (!usuarioActivo) {
@@ -22,35 +35,12 @@ export default function Perfil({ usuarioActivo }) {
     }
     try {
       setCargando(true);
-      const [listaPelis, dataPerfil] = await Promise.all([
-        obtenerPeliculas().catch(() => []),
-        obtenerPerfil(usuarioActivo).catch(() => null)
-      ]);
-
-      const mapa = {};
-      listaPelis.forEach((p) => {
-        mapa[p.id] = p;
-      });
-      setMapaPeliculas(mapa);
-
-      const favoritosCompletos = (dataPerfil?.favoritos || [])
-        .map((fav) => (typeof fav === "object" ? fav : mapa[fav]))
-        .filter(Boolean);
-
-      const usuariosLocales = JSON.parse(localStorage.getItem("cinebit_usuarios") || "{}");
-      const fechaNac =
-        dataPerfil?.fechaNacimiento ||
-        usuariosLocales[usuarioActivo]?.fechaNacimiento ||
-        localStorage.getItem("userBirthdate") ||
-        "";
-
-      setPerfil({
-        usuario: usuarioActivo,
-        correo: dataPerfil?.correo || "",
-        fechaNacimiento: fechaNac,
-        favoritos: favoritosCompletos,
-        resenas: dataPerfil?.resenas || []
-      });
+      setError(null);
+      const data = await obtenerPerfil(usuarioActivo);
+      setPerfil(data);
+      setTextoBio((data.descripcion || "").slice(0, 150));
+    } catch (err) {
+      setError(err.message);
     } finally {
       setCargando(false);
     }
@@ -60,75 +50,243 @@ export default function Perfil({ usuarioActivo }) {
     cargarPerfil();
   }, [usuarioActivo]);
 
-  const quitarFavorito = async (peliculaId) => {
+  const guardarBio = async (e) => {
+    e.preventDefault();
     try {
-      await alternarFavorito(usuarioActivo, peliculaId);
-      setPerfil((prev) => ({
-        ...prev,
-        favoritos: prev.favoritos.filter((p) => p.id !== peliculaId)
-      }));
+      setGuardandoBio(true);
+      const bioGuardada = await actualizarDescripcion(
+        usuarioActivo,
+        textoBio.slice(0, 150)
+      );
+      setPerfil((prev) => ({ ...prev, descripcion: bioGuardada }));
+      setTextoBio(bioGuardada);
+      setEditandoBio(false);
     } catch (err) {
       alert(err.message);
+    } finally {
+      setGuardandoBio(false);
     }
   };
 
+  const quitarFavorito = async (peliculaId) => {
+    await alternarFavorito(usuarioActivo, peliculaId);
+    setPerfil((prev) => ({
+      ...prev,
+      favoritos: prev.favoritos.filter((p) => p.id !== peliculaId)
+    }));
+  };
+
+  const fechaIngresoFormateada = formatearFechaIngreso(perfil?.fechaCreacion);
+  const longitudActual = editandoBio
+    ? textoBio.length
+    : (perfil?.descripcion || "").length;
+
   return (
-    <div className="pagina-interna" style={{ paddingTop: "60px" }}>
+    <div className="pagina-interna">
       <Link className="volver-inicio-superior" to="/">
         <span aria-hidden="true">←</span> Inicio
       </Link>
 
       <header className="cabecera">
-        <h1>PERFIL DE USUARIO</h1>
-        <p>Tu actividad, películas favoritas y reseñas publicadas</p>
+        <h1>Rincón Cinéfilo</h1>
       </header>
 
       <main className="contenedor-perfil">
         {!usuarioActivo ? (
-          <section className="perfil">
-            <img className="avatar" src={AVATAR_DEFAULT} alt="Avatar invitado" />
-            <h2 className="perfil-nombre">No has iniciado sesión</h2>
-            <p className="perfil-info">
-              Inicia sesión desde el{" "}
-              <Link className="enlace-dorado" to="/">Inicio</Link> o{" "}
-              <Link className="enlace-dorado" to="/registro">crea una cuenta</Link>{" "}
-              para ver tu perfil y guardar tus películas favoritas.
+          <div className="estado-ui">
+            <p>
+              No has iniciado sesión. Entra con tu cuenta desde el <Link to="/">Inicio</Link> o{" "}
+              <Link to="/registro">crea una cuenta</Link>.
             </p>
-          </section>
+          </div>
         ) : cargando ? (
-          <Cargando mensaje="Cargando perfil..." />
+          <Cargando mensaje="Cargando tu perfil cinéfilo..." />
+        ) : error ? (
+          <MensajeError mensaje={error} onReintentar={cargarPerfil} />
         ) : (
           <>
-            <section className="perfil">
-              <img className="avatar" src={AVATAR_DEFAULT} alt={`Avatar de ${perfil.usuario}`} />
-              <h2 className="perfil-nombre">{perfil.usuario}</h2>
-              {perfil.correo && (
-                <p className="perfil-info">Correo: {perfil.correo}</p>
+            <section
+              className="perfil"
+              style={{ border: "1px solid #d4af37" }}
+            >
+              <img
+                className="avatar"
+                src="https://static.vecteezy.com/system/resources/previews/009/734/564/non_2x/default-avatar-profile-icon-of-social-media-user-vector.jpg"
+                alt={`Avatar de ${perfil.usuario}`}
+              />
+              <h3 className="perfil-nombre">{perfil.usuario}</h3>
+
+              {fechaIngresoFormateada && (
+                <p className="perfil-info">
+                  Miembro desde <strong>{fechaIngresoFormateada}</strong>
+                </p>
               )}
-              {perfil.fechaNacimiento && (
-                <p className="perfil-info">Fecha de nacimiento: {perfil.fechaNacimiento}</p>
-              )}
-              <p className="perfil-info">
-                <strong>{perfil.favoritos.length}</strong> película(s) favorita(s) ·{" "}
-                <strong>{perfil.resenas.length}</strong> reseña(s) publicada(s)
-              </p>
+
+              {/* Caja única estilo presentación ("Sobre mí" + contador 0/150) */}
+              <div
+                style={{
+                  width: "100%",
+                  maxWidth: "520px",
+                  marginTop: "18px",
+                  padding: "12px 16px",
+                  borderRadius: "10px",
+                  border: editandoBio
+                    ? "1px solid #d4af37"
+                    : "1px solid rgba(212, 175, 55, 0.45)",
+                  backgroundColor: "rgba(0, 0, 0, 0.28)",
+                  textAlign: "left",
+                  boxSizing: "border-box"
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "8px"
+                  }}
+                >
+                  <span
+                    style={{
+                      color: "#e8b339",
+                      fontSize: "0.85rem",
+                      fontWeight: "600"
+                    }}
+                  >
+                    Sobre mí
+                  </span>
+                  <span
+                    style={{
+                      color: "rgba(255, 255, 255, 0.65)",
+                      fontSize: "0.82rem"
+                    }}
+                  >
+                    {longitudActual} / 150
+                  </span>
+                </div>
+
+                {editandoBio ? (
+                  <form onSubmit={guardarBio}>
+                    <textarea
+                      rows="3"
+                      maxLength={150}
+                      autoFocus
+                      placeholder="Cuéntanos tus géneros favoritos, directores o películas preferidas..."
+                      value={textoBio}
+                      onChange={(e) => setTextoBio(e.target.value.slice(0, 150))}
+                      style={{
+                        width: "100%",
+                        padding: 0,
+                        border: "none",
+                        outline: "none",
+                        backgroundColor: "transparent",
+                        color: "#fff",
+                        fontFamily: "inherit",
+                        fontSize: "0.95rem",
+                        lineHeight: "1.45",
+                        resize: "none",
+                        boxSizing: "border-box"
+                      }}
+                    />
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        gap: "8px",
+                        marginTop: "10px",
+                        paddingTop: "8px",
+                        borderTop: "1px solid rgba(255, 255, 255, 0.1)"
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setEditandoBio(false)}
+                        style={{
+                          padding: "4px 12px",
+                          borderRadius: "6px",
+                          border: "1px solid rgba(255, 255, 255, 0.25)",
+                          background: "transparent",
+                          color: "#ddd",
+                          fontSize: "0.82rem",
+                          cursor: "pointer"
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={guardandoBio}
+                        className="btn-revelar"
+                        style={{
+                          padding: "4px 14px",
+                          fontSize: "0.82rem",
+                          margin: 0
+                        }}
+                      >
+                        {guardandoBio ? "Guardando..." : "Guardar"}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div>
+                    <p
+                      onClick={() => {
+                        setTextoBio((perfil.descripcion || "").slice(0, 150));
+                        setEditandoBio(true);
+                      }}
+                      title="Haz clic para editar tu descripción"
+                      style={{
+                        margin: 0,
+                        minHeight: "42px",
+                        color: perfil.descripcion ? "#fff" : "rgba(255, 255, 255, 0.55)",
+                        fontStyle: perfil.descripcion ? "normal" : "italic",
+                        fontSize: "0.95rem",
+                        lineHeight: "1.45",
+                        cursor: "pointer",
+                        wordBreak: "break-word"
+                      }}
+                    >
+                      {perfil.descripcion || "Aún no has escrito una descripción sobre ti."}
+                    </p>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        marginTop: "8px"
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="btn-revelar"
+                        style={{
+                          padding: "4px 12px",
+                          fontSize: "0.8rem",
+                          margin: 0
+                        }}
+                        onClick={() => {
+                          setTextoBio((perfil.descripcion || "").slice(0, 150));
+                          setEditandoBio(true);
+                        }}
+                      >
+                        {perfil.descripcion ? "Editar" : "Añadir descripción"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </section>
 
             <section className="seccion-perfil">
-              <h2 className="titulo-seccion-perfil">Mis películas favoritas</h2>
+              <h2 className="titulo-seccion-perfil">Lista de favoritos</h2>
               {perfil.favoritos.length === 0 ? (
-                <p className="mensaje-vacio-perfil">
-                  Aún no tienes películas favoritas. Entra a cualquier película en el{" "}
-                  <Link className="enlace-dorado" to="/catalogo">Catálogo</Link> y agrégala a favoritos.
-                </p>
+                <EstadoVacio mensaje="Aún no tienes películas guardadas en favoritos." />
               ) : (
                 <div className="grid-favoritos">
                   {perfil.favoritos.map((peli) => (
-                    <article key={peli.id} className="tarjeta tarjeta-perfil-item">
-                      <Link to={`/pelicula/${peli.id}`} style={{ textDecoration: "none", color: "inherit" }}>
+                    <article key={peli.id} className="tarjeta-perfil-item">
+                      <Link to={`/pelicula/${peli.id}`}>
                         <img src={peli.poster} alt={`Afiche de ${peli.titulo}`} />
-                        <span>{peli.titulo}</span>
-                        <small style={{ opacity: 0.75 }}>{peli.anio}</small>
+                        <p style={{ padding: "8px", margin: 0, fontWeight: "bold" }}>{peli.titulo}</p>
                       </Link>
                       <button
                         type="button"
@@ -144,34 +302,22 @@ export default function Perfil({ usuarioActivo }) {
             </section>
 
             <section className="seccion-perfil">
-              <h2 className="titulo-seccion-perfil">Mis reseñas</h2>
+              <h2 className="titulo-seccion-perfil">Mis reseñas publicadas</h2>
               {perfil.resenas.length === 0 ? (
-                <p className="mensaje-vacio-perfil">Aún no has escrito ninguna reseña.</p>
+                <EstadoVacio mensaje="Todavía no has publicado reseñas." />
               ) : (
                 <div className="lista-resenas-perfil">
-                  {perfil.resenas.map((r) => {
-                    const peli = mapaPeliculas[r.peliculaId];
-                    return (
-                      <article key={r._id} className="tarjeta-resena-perfil">
-                        <div className="cabecera-resena-perfil">
-                          <strong>
-                            {peli ? (
-                              <Link className="enlace-dorado" to={`/pelicula/${peli.id}`}>
-                                {peli.titulo}
-                              </Link>
-                            ) : (
-                              r.peliculaId
-                            )}
-                          </strong>
-                          <span className="resena-estrellas" style={{ marginTop: 0 }}>
-                            {"★".repeat(r.estrellas)}
-                            <span className="apagadas">{"★".repeat(5 - r.estrellas)}</span>
-                          </span>
-                        </div>
-                        <p className="texto-resena-perfil">{r.texto}</p>
-                      </article>
-                    );
-                  })}
+                  {perfil.resenas.map((r) => (
+                    <article key={r._id} className="tarjeta-resena-perfil">
+                      <div className="cabecera-resena-perfil">
+                        <Link to={`/pelicula/${r.peliculaId}`} className="enlace-dorado">
+                          Película: {r.peliculaId}
+                        </Link>
+                        <span className="resena-estrellas">{"★".repeat(r.estrellas)}</span>
+                      </div>
+                      <p className="texto-resena-perfil">{r.texto}</p>
+                    </article>
+                  ))}
                 </div>
               )}
             </section>

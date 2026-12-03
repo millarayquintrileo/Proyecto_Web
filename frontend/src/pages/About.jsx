@@ -44,7 +44,7 @@ export default function About() {
       <section className="sobre-equipo">
         <h2>¿QUIÉNES SOMOS?</h2>
         <p className="equipo-descripcion">
-          Somos un equipo de <strong>estudiantes universitarios</strong> apasionados
+          Somos un equipo de <strong>estudiantes universitarios</strong> comprometidos
           por la tecnología, el desarrollo web y el mundo del cine.
         </p>
         <p className="equipo-descripcion">

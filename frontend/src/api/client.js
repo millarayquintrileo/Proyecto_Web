@@ -91,7 +91,7 @@ export async function cerrarSesionBackend() {
   await fetch(`${API_URL}/login/logout`, {
     method: "POST",
     credentials: "include"
-  }).catch(() => {});
+  }).catch(() => { });
 }
 
 // ===== PERFIL Y FAVORITOS =====
@@ -99,8 +99,13 @@ export async function obtenerPerfil(usuario) {
   const sesion = await obtenerSesionActiva().catch(() => null);
   const usuarios = leerUsuarios();
   const datos = usuarios[usuario] || { fechaNacimiento: "", favoritos: [] };
-  const todasResenas = leerResenas();
-  const misResenas = todasResenas.filter((r) => r.autor === usuario);
+  const todasResenas = await obtenerResenas();
+  const misResenas = todasResenas.filter((r) => {
+    const autorId = r.usuarioId?._id ?? r.usuarioId;
+
+    return sesion?.id &&
+      String(autorId) === String(sesion.id);
+  });
 
   const todasPeliculas = await obtenerPeliculas().catch(() => []);
   const peliculasFavoritas = todasPeliculas.filter((p) =>
@@ -133,61 +138,89 @@ export async function alternarFavorito(usuario, peliculaId) {
   return !existe;
 }
 
-// ===== RESEÑAS =====
+// ===== RESEÑAS (DESDE MONGODB) =====
+
+function adaptarResena(resena, autor = "") {
+  return {
+    ...resena,
+    autor: resena.usuarioId?.usuario || autor,
+    estrellas: resena.puntuacion
+  };
+}
+
+async function solicitarResenas(ruta = "", opciones = {}) {
+  const res = await fetch(`${API_URL}/resenas${ruta}`, {
+    ...opciones,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json"
+    }
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || "Error al gestionar las reseñas.");
+  }
+
+  return data;
+}
+
+// CONSULTAR RESEÑAS
 export async function obtenerResenas(peliculaId = null) {
-  const todas = leerResenas();
-  if (!peliculaId) return todas;
-  return todas.filter((r) => r.peliculaId === peliculaId);
+  if (peliculaId) {
+    const data = await solicitarResenas(
+      `/${encodeURIComponent(peliculaId)}`
+    );
+
+    return data.resenas.map((r) => adaptarResena(r));
+  }
+
+  const data = await solicitarResenas();
+
+  return data.map((r) => adaptarResena(r));
 }
 
-export async function crearResena({ peliculaId, autor, estrellas, texto }) {
-  if (!autor) throw new Error("Debes iniciar sesión para publicar una reseña.");
-  const nota = Number(estrellas);
-  if (!Number.isInteger(nota) || nota < 1 || nota > 5) {
-    throw new Error("Selecciona una calificación entre 1 y 5 estrellas.");
-  }
-  if (!texto || !texto.trim()) {
-    throw new Error("El comentario no puede estar vacío.");
-  }
+// CREAR RESEÑA
+export async function crearResena({
+  peliculaId, autor, estrellas, texto
+}) {
+  const data = await solicitarResenas("", {
+    method: "POST",
+    body: JSON.stringify({
+      peliculaId,
+      puntuacion: Number(estrellas),
+      texto
+    })
+  });
 
-  const nueva = {
-    _id: crypto.randomUUID(),
-    peliculaId,
-    autor,
-    estrellas: nota,
-    texto: texto.trim(),
-    createdAt: new Date().toISOString()
-  };
-  guardarResenas([nueva, ...leerResenas()]);
-  return nueva;
+  return adaptarResena(data.resena, autor);
 }
 
-export async function editarResena(id, { autor, estrellas, texto }) {
-  const todas = leerResenas();
-  const idx = todas.findIndex((r) => r._id === id);
-  if (idx === -1) throw new Error("Reseña no encontrada.");
-  if (todas[idx].autor !== autor) {
-    throw new Error("No tienes permiso para editar la reseña de otro usuario.");
-  }
-  if (!texto || !texto.trim()) {
-    throw new Error("El comentario no puede quedar vacío.");
-  }
+// EDITAR RESEÑA
+export async function editarResena(
+  id, { autor, estrellas, texto }
+) {
+  const data = await solicitarResenas(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        puntuacion: Number(estrellas),
+        texto
+      })
+    }
+  );
 
-  todas[idx] = {
-    ...todas[idx],
-    estrellas: Number(estrellas),
-    texto: texto.trim()
-  };
-  guardarResenas(todas);
-  return todas[idx];
+  return adaptarResena(data.resena, autor);
 }
 
-export async function eliminarResena(id, autor) {
-  const todas = leerResenas();
-  const resena = todas.find((r) => r._id === id);
-  if (!resena) throw new Error("Reseña no encontrada.");
-  if (resena.autor !== autor) {
-    throw new Error("No tienes permiso para eliminar la reseña de otro usuario.");
-  }
-  guardarResenas(todas.filter((r) => r._id !== id));
+// ELIMINAR RESEÑA
+export async function eliminarResena(id) {
+  await solicitarResenas(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE"
+    }
+  );
 }

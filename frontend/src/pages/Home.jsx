@@ -167,23 +167,32 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
     try {
       setCargando(true);
       setError(null);
-      const dataPelis = await obtenerPeliculas();
+
+      const [dataPelis, dataResenas] = await Promise.all([
+        obtenerPeliculas(),
+        obtenerResenas()
+      ]);
+
       setPeliculas(dataPelis);
-      const listasResenas = await Promise.all(
-        dataPelis.map((p) =>
-          obtenerResenas(p.id)
-            .then((lista) =>
-              lista.map((r) => ({
-                ...r,
-                peliculaId: p.id,
-                peliculaTitulo: p.titulo,
-                peliculaEdad: Number(p.edad || 0)
-              }))
-            )
-            .catch(() => [])
-        )
+
+      const mapaPeliculas = new Map(
+        dataPelis.map((p) => [p.id, p])
       );
-      setTodasResenas(listasResenas.flat());
+
+      const resenasCompletas = dataResenas
+        .filter((r) => mapaPeliculas.has(r.peliculaId))
+        .map((r) => {
+          const pelicula = mapaPeliculas.get(r.peliculaId);
+
+          return {
+            ...r,
+            peliculaTitulo: pelicula.titulo,
+            peliculaEdad: Number(pelicula.edad || 0)
+          };
+        });
+
+      setTodasResenas(resenasCompletas);
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -242,7 +251,7 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
     .filter((r) => r.peliculaEdad <= edadUsuario && r.texto && r.texto.trim())
     .sort((a, b) => Number(b.estrellas || 0) - Number(a.estrellas || 0));
 
-const usuariosGuardados = JSON.parse(localStorage.getItem("cinebit_usuarios") || "{}");
+  const usuariosGuardados = JSON.parse(localStorage.getItem("cinebit_usuarios") || "{}");
   const totalFavoritos = Object.values(usuariosGuardados).reduce(
     (acc, datos) => acc + (Array.isArray(datos?.favoritos) ? datos.favoritos.length : 0),
     0
@@ -392,24 +401,24 @@ const usuariosGuardados = JSON.parse(localStorage.getItem("cinebit_usuarios") ||
           {!cargando && !error && (
             <>
               <CarruselPeliculas
-  titulo="PELÍCULAS POPULARES"
-  subtitulo="Ordenadas por cantidad de reseñas."
-  idTitulo="tituloPopulares"
-  peliculas={populares}
-/>
-<CarruselPeliculas
-  titulo="MEJOR VALORADAS"
-  subtitulo="Según el promedio de estrellas de la comunidad."
-  idTitulo="tituloPositivas"
-  peliculas={mejorValoradas}
-  mensajeVacio="Aún no hay películas con promedio de 3.5 estrellas o más."
-/>
-<CarruselPeliculas
-  titulo="RECOMENDADAS PARA TI"
-  subtitulo="Explora nuevas películas; tus favoritos y calificaciones ayudarán a personalizar esta sección"
-  idTitulo="tituloRecomendadas"
-  peliculas={recomendadas}
-/>
+                titulo="PELÍCULAS POPULARES"
+                subtitulo="Ordenadas por cantidad de reseñas."
+                idTitulo="tituloPopulares"
+                peliculas={populares}
+              />
+              <CarruselPeliculas
+                titulo="MEJOR VALORADAS"
+                subtitulo="Según el promedio de estrellas de la comunidad."
+                idTitulo="tituloPositivas"
+                peliculas={mejorValoradas}
+                mensajeVacio="Aún no hay películas con promedio de 3.5 estrellas o más."
+              />
+              <CarruselPeliculas
+                titulo="RECOMENDADAS PARA TI"
+                subtitulo="Explora nuevas películas; tus favoritos y calificaciones ayudarán a personalizar esta sección"
+                idTitulo="tituloRecomendadas"
+                peliculas={recomendadas}
+              />
             </>
           )}
         </section>

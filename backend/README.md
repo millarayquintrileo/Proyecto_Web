@@ -280,3 +280,53 @@ la propiedad del recurso y los permisos correspondientes.
 - Configuración de HTTPS y CORS en producción.
 - Revisión de protección CSRF y limitación de intentos de login.
 - Pruebas finales del sistema integrado.
+
+## Integración del CRUD de reseñas con React
+
+Se integró el CRUD de reseñas desarrollado por Benjamin con la interfaz React desarrollada por Constanza, utilizando Express, Mongoose y MongoDB Atlas.
+
+### Funcionalidades implementadas
+
+- Creación, consulta, actualización y eliminación de reseñas.
+- Almacenamiento persistente de comentarios y calificaciones.
+- Identificadores de películas compatibles con el catálogo de CineBit.
+- Validación de puntuaciones enteras entre 1 y 5 estrellas.
+- Validación de comentarios entre 1 y 2000 caracteres.
+- Verificación de existencia de películas.
+- Prevención de reseñas duplicadas por usuario y película.
+- Autenticación obligatoria para publicar, editar y eliminar reseñas.
+- Restricción de edición y eliminación al autor de la reseña.
+- Cálculo del promedio de calificaciones.
+- Integración de reseñas con las fichas de películas, página de inicio y perfil de usuario.
+- Consulta general de reseñas para evitar solicitudes individuales por cada película.
+
+### Endpoints de reseñas
+
+| Método | Ruta | Permiso |
+|---|---|---|
+| GET | /api/resenas | Público |
+| GET | /api/resenas/:peliculaId | Público |
+| POST | /api/resenas | Usuario autenticado |
+| PUT | /api/resenas/:id | Autor de la reseña |
+| DELETE | /api/resenas/:id | Autor de la reseña |
+
+### Pruebas realizadas
+
+- Creación, consulta, modificación y eliminación de reseñas desde la API.
+- Persistencia de reseñas y sesiones tras reiniciar el servidor.
+- Conservación del identificador de reseña durante su actualización.
+- Rechazo de publicaciones sin autenticación.
+- Rechazo de reseñas duplicadas.
+- Rechazo de puntuaciones y comentarios inválidos.
+- Rechazo de reseñas asociadas a películas inexistentes.
+- Restricción de modificación y eliminación de reseñas ajenas.
+- Registro, inicio y cierre de sesión desde React.
+- Recuperación de sesión al recargar la página.
+- Creación, edición y eliminación de reseñas desde React.
+- Verificación de almacenamiento real en MongoDB.
+- Actualización de promedios y visualización de reseñas en el perfil.
+- Compilación exitosa de React mediante npm run build.
+
+### Consideraciones
+
+Las reseñas utilizan MongoDB como fuente de datos. Las reseñas antiguas almacenadas en localStorage no se migran automáticamente.

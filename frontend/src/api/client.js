@@ -19,6 +19,18 @@ function guardarResenas(resenas) {
   localStorage.setItem(STORAGE_RESENAS, JSON.stringify(resenas));
 }
 
+// ===== CENSURA DE PALABRAS (MISMA LÓGICA ORIGINAL DE resenas.js) =====
+const palabrasProhibidas = ["mierda", "puta", "wea", "conchetumare", "maricon"];
+
+export function censurarTexto(texto) {
+  let textoFiltrado = texto;
+  palabrasProhibidas.forEach((palabra) => {
+    const regex = new RegExp(palabra, "gi");
+    textoFiltrado = textoFiltrado.replace(regex, "❤︎".repeat(palabra.length));
+  });
+  return textoFiltrado;
+}
+
 // ===== PELÍCULAS (DESDE MONGODB) =====
 export async function obtenerPeliculas() {
   const res = await fetch(`${API_URL}/peliculas`);
@@ -62,7 +74,6 @@ export async function registrarUsuario({ usuario, correo, clave, fechaNacimiento
 
   return data.usuario;
 }
-
 export async function iniciarSesion({ usuario, clave }) {
   const res = await fetch(`${API_URL}/login`, {
     method: "POST",
@@ -74,6 +85,13 @@ export async function iniciarSesion({ usuario, clave }) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || "Usuario o contraseña incorrectos.");
+  }
+
+  if (data.usuario?.fechaNacimiento) {
+    localStorage.setItem(
+      "userBirthdate",
+      String(data.usuario.fechaNacimiento).slice(0, 10)
+    );
   }
   return data.usuario;
 }
@@ -88,6 +106,7 @@ export async function obtenerSesionActiva() {
 }
 
 export async function cerrarSesionBackend() {
+  localStorage.removeItem("userBirthdate");
   await fetch(`${API_URL}/login/logout`, {
     method: "POST",
     credentials: "include"
@@ -144,7 +163,7 @@ export async function crearResena({ peliculaId, autor, estrellas, texto }) {
   if (!autor) throw new Error("Debes iniciar sesión para publicar una reseña.");
   const nota = Number(estrellas);
   if (!Number.isInteger(nota) || nota < 1 || nota > 5) {
-    throw new Error("Selecciona una calificación entre 1 y 5 estrellas.");
+    throw new Error("Elige de 1 a 5 estrellas para publicar.");
   }
   if (!texto || !texto.trim()) {
     throw new Error("El comentario no puede estar vacío.");
@@ -155,7 +174,7 @@ export async function crearResena({ peliculaId, autor, estrellas, texto }) {
     peliculaId,
     autor,
     estrellas: nota,
-    texto: texto.trim(),
+    texto: censurarTexto(texto.trim()),
     createdAt: new Date().toISOString()
   };
   guardarResenas([nueva, ...leerResenas()]);
@@ -176,7 +195,7 @@ export async function editarResena(id, { autor, estrellas, texto }) {
   todas[idx] = {
     ...todas[idx],
     estrellas: Number(estrellas),
-    texto: texto.trim()
+    texto: censurarTexto(texto.trim())
   };
   guardarResenas(todas);
   return todas[idx];

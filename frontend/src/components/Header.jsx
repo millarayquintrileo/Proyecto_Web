@@ -102,7 +102,14 @@ export default function Header({ usuarioActivo, onLogin, onLogout }) {
       </details>
 
       <Link to="/" style={{ textDecoration: "none" }}>
-        <h1>PELICULAS EPICAS 777</h1>
+        <h1>
+          <img
+            src="/imagenes/logo.png"
+            alt="Logo de CineBit"
+            className="logo"
+          />
+          PELICULAS EPICAS 777
+        </h1>
       </Link>
       <p>Donde la magia del cine es mágica</p>
     </header>

@@ -44,7 +44,7 @@ export async function obtenerPeliculaPorId(id) {
   return res.json();
 }
 
-// ===== USUARIOS Y AUTENTICACIÓN (CONECTADO A /api/usuarios Y /api/login) =====
+// ===== USUARIOS Y AUTENTICACIÓN =====
 export async function registrarUsuario({ usuario, correo, clave, fechaNacimiento }) {
   const res = await fetch(`${API_URL}/usuarios`, {
     method: "POST",
@@ -68,12 +68,19 @@ export async function registrarUsuario({ usuario, correo, clave, fechaNacimiento
   usuarios[nombre] = {
     correo: data.usuario.correo,
     fechaNacimiento,
+    fechaCreacion: data.usuario.createdAt || new Date().toISOString(),
+    descripcion: usuarios[nombre]?.descripcion || "",
     favoritos: usuarios[nombre]?.favoritos || []
   };
   guardarUsuarios(usuarios);
 
+  if (fechaNacimiento) {
+    localStorage.setItem("userBirthdate", String(fechaNacimiento).slice(0, 10));
+  }
+
   return data.usuario;
 }
+
 export async function iniciarSesion({ usuario, clave }) {
   const res = await fetch(`${API_URL}/login`, {
     method: "POST",
@@ -102,6 +109,12 @@ export async function obtenerSesionActiva() {
   });
   if (!res.ok) return null;
   const data = await res.json();
+  if (data.usuario?.fechaNacimiento) {
+    localStorage.setItem(
+      "userBirthdate",
+      String(data.usuario.fechaNacimiento).slice(0, 10)
+    );
+  }
   return data.usuario;
 }
 
@@ -113,11 +126,16 @@ export async function cerrarSesionBackend() {
   }).catch(() => {});
 }
 
-// ===== PERFIL Y FAVORITOS =====
+// ===== PERFIL, DESCRIPCIÓN ("SOBRE MÍ") Y FAVORITOS =====
 export async function obtenerPerfil(usuario) {
   const sesion = await obtenerSesionActiva().catch(() => null);
   const usuarios = leerUsuarios();
-  const datos = usuarios[usuario] || { fechaNacimiento: "", favoritos: [] };
+  const datos = usuarios[usuario] || {
+    fechaNacimiento: "",
+    fechaCreacion: "",
+    descripcion: "",
+    favoritos: []
+  };
   const todasResenas = leerResenas();
   const misResenas = todasResenas.filter((r) => r.autor === usuario);
 
@@ -132,9 +150,23 @@ export async function obtenerPerfil(usuario) {
     fechaNacimiento: sesion?.fechaNacimiento
       ? String(sesion.fechaNacimiento).slice(0, 10)
       : datos.fechaNacimiento,
+    fechaCreacion: sesion?.createdAt || datos.fechaCreacion || "",
+    descripcion: datos.descripcion || "",
     favoritos: peliculasFavoritas,
     resenas: misResenas
   };
+}
+
+export async function actualizarDescripcion(usuario, descripcion) {
+  if (!usuario) throw new Error("Inicia sesión para editar tu descripción.");
+  const usuarios = leerUsuarios();
+  if (!usuarios[usuario]) {
+    usuarios[usuario] = { favoritos: [] };
+  }
+  const limpia = censurarTexto(String(descripcion || "").trim());
+  usuarios[usuario].descripcion = limpia;
+  guardarUsuarios(usuarios);
+  return limpia;
 }
 
 export async function alternarFavorito(usuario, peliculaId) {

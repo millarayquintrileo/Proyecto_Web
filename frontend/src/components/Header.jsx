@@ -88,14 +88,6 @@ export default function Header({ usuarioActivo, onLogin, onLogout }) {
               <p style={{ margin: "12px 0" }}>
                 <Link to="/registro">¿No tienes cuenta?</Link>
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (detailsRef.current) detailsRef.current.open = false;
-                }}
-              >
-                Entrar como invitado
-              </button>
             </>
           )}
         </div>

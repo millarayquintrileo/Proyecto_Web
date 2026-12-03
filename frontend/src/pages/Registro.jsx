@@ -2,13 +2,20 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { registrarUsuario, iniciarSesion } from "../api/client";
 
+function obtenerDiasEnMes(mesStr, anioStr) {
+  const mes = Number(mesStr);
+  if (!mes || mes < 1 || mes > 12) return 31;
+  const anio = /^\d{4}$/.test(anioStr) ? Number(anioStr) : 2000;
+  return new Date(anio, mes, 0).getDate();
+}
+
 function validarFechaNacimiento(fechaNacStr) {
   if (!fechaNacStr) {
     return { valida: false, mensaje: "Debes ingresar tu fecha de nacimiento." };
   }
 
   const nac = new Date(fechaNacStr + "T00:00:00");
-  if (isNaN(nac.getTime())) {
+  if (isNaN(nac.getTime()) || nac.toISOString().slice(0, 10) !== fechaNacStr) {
     return { valida: false, mensaje: "La fecha ingresada no es válida." };
   }
 
@@ -36,7 +43,9 @@ export default function Registro({ onLogin }) {
   const [usuario, setUsuario] = useState("");
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
-  const [fechaNac, setFechaNac] = useState("");
+  const [dia, setDia] = useState("");
+  const [mes, setMes] = useState("");
+  const [anio, setAnio] = useState("");
   const [mensaje, setMensaje] = useState({ texto: "", exito: false });
   const [enviando, setEnviando] = useState(false);
   const navigate = useNavigate();
@@ -45,12 +54,56 @@ export default function Registro({ onLogin }) {
     setter(e.target.value.replace(/\s+/g, "_"));
   };
 
+  const manejarCambioDia = (e) => {
+    const soloDigitos = e.target.value.replace(/\D/g, "").slice(0, 2);
+    if (soloDigitos === "") {
+      setDia("");
+      return;
+    }
+    if (soloDigitos === "00") return;
+
+    const num = Number(soloDigitos);
+    const maxDias = obtenerDiasEnMes(mes, anio);
+    if (num > maxDias) return;
+
+    setDia(soloDigitos);
+  };
+
+  const manejarCambioMes = (e) => {
+    const soloDigitos = e.target.value.replace(/\D/g, "").slice(0, 2);
+    if (soloDigitos === "") {
+      setMes("");
+      return;
+    }
+    if (soloDigitos === "00") return;
+
+    const num = Number(soloDigitos);
+    if (num > 12) return;
+
+    setMes(soloDigitos);
+
+    const maxDias = obtenerDiasEnMes(soloDigitos, anio);
+    if (dia && Number(dia) > maxDias) {
+      setDia(String(maxDias));
+    }
+  };
+
+  const manejarCambioAnio = (e) => {
+    const soloDigitos = e.target.value.replace(/\D/g, "").slice(0, 4);
+    setAnio(soloDigitos);
+
+    const maxDias = obtenerDiasEnMes(mes, soloDigitos);
+    if (dia && Number(dia) > maxDias) {
+      setDia(String(maxDias));
+    }
+  };
+
   const manejarSubmit = async (e) => {
     e.preventDefault();
     const u = usuario.trim();
     const c = correo.trim();
 
-    if (!u || !c || !clave || !fechaNac) {
+    if (!u || !c || !clave || !dia || !mes || !anio) {
       setMensaje({ texto: "Completa todos los campos.", exito: false });
       return;
     }
@@ -66,6 +119,27 @@ export default function Registro({ onLogin }) {
       setMensaje({ texto: "La contraseña debe tener entre 6 y 20 caracteres.", exito: false });
       return;
     }
+
+    const diaNum = Number(dia);
+    const mesNum = Number(mes);
+    const maxDias = obtenerDiasEnMes(mes, anio);
+
+    if (mesNum < 1 || mesNum > 12) {
+      setMensaje({ texto: "El mes debe estar entre 1 y 12.", exito: false });
+      return;
+    }
+    if (diaNum < 1 || diaNum > maxDias) {
+      setMensaje({ texto: `El día debe estar entre 1 y ${maxDias} para ese mes.`, exito: false });
+      return;
+    }
+    if (!/^\d{4}$/.test(anio)) {
+      setMensaje({ texto: "El año debe tener 4 dígitos.", exito: false });
+      return;
+    }
+
+    const diaFormateado = String(diaNum).padStart(2, "0");
+    const mesFormateado = String(mesNum).padStart(2, "0");
+    const fechaNac = `${anio}-${mesFormateado}-${diaFormateado}`;
 
     const validacionFecha = validarFechaNacimiento(fechaNac);
     if (!validacionFecha.valida) {
@@ -142,16 +216,56 @@ export default function Registro({ onLogin }) {
             />
           </label>
 
-          <label>
-            Fecha de nacimiento:
-            <input
-              type="date"
-              value={fechaNac}
-              onChange={(e) => setFechaNac(e.target.value)}
-              required
-              style={{ width: "100%", marginTop: "4px" }}
-            />
-          </label>
+          <div>
+            <label htmlFor="reg-dia">Fecha de nacimiento:</label>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr 1.5fr",
+                gap: "8px",
+                marginTop: "4px"
+              }}
+            >
+              <input
+                id="reg-dia"
+                type="text"
+                inputMode="numeric"
+                aria-label="Día de nacimiento"
+                placeholder="Día (DD)"
+                maxLength={2}
+                value={dia}
+                onChange={manejarCambioDia}
+                required
+                style={{ width: "100%", textAlign: "center" }}
+              />
+
+              <input
+                id="reg-mes"
+                type="text"
+                inputMode="numeric"
+                aria-label="Mes de nacimiento"
+                placeholder="Mes (MM)"
+                maxLength={2}
+                value={mes}
+                onChange={manejarCambioMes}
+                required
+                style={{ width: "100%", textAlign: "center" }}
+              />
+
+              <input
+                id="reg-anio"
+                type="text"
+                inputMode="numeric"
+                aria-label="Año de nacimiento"
+                placeholder="Año (AAAA)"
+                maxLength={4}
+                value={anio}
+                onChange={manejarCambioAnio}
+                required
+                style={{ width: "100%", textAlign: "center" }}
+              />
+            </div>
+          </div>
 
           {mensaje.texto && (
             <p style={{ color: mensaje.exito ? "#4ade80" : "#f87171", margin: 0 }}>

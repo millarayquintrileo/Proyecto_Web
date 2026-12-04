@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/Header";
-import { obtenerPeliculas, obtenerResenas } from "../api/client";
+import { obtenerPeliculas, obtenerResenas, obtenerUsuarios } from "../api/client";
 import { Cargando, MensajeError } from "../components/EstadoUI";
 
 const CURIOSIDADES = [
@@ -363,6 +363,7 @@ function CarruselPeliculas({ titulo, subtitulo, idTitulo, peliculas, mensajeVaci
 export default function Home({ usuarioActivo, onLogin, onLogout }) {
   const [peliculas, setPeliculas] = useState([]);
   const [todasResenas, setTodasResenas] = useState([]);
+  const [usuariosBackend, setUsuariosBackend] = useState([]);
   const [limiteResenas, setLimiteResenas] = useState(7);
   const [busqueda, setBusqueda] = useState("");
   const [genero, setGenero] = useState("todos");
@@ -371,6 +372,7 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
     mezclarCuriosidades(CURIOSIDADES)
   );
   const [indiceCuriosidad, setIndiceCuriosidad] = useState(0);
+  const [semillaAleatoria] = useState(() => Math.random());
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
@@ -380,12 +382,14 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
       setCargando(true);
       setError(null);
 
-      const [dataPelis, dataResenas] = await Promise.all([
+      const [dataPelis, dataResenas, dataUsuarios] = await Promise.all([
         obtenerPeliculas(),
-        obtenerResenas()
+        obtenerResenas(),
+        obtenerUsuarios().catch(() => [])
       ]);
 
       setPeliculas(dataPelis);
+      setUsuariosBackend(dataUsuarios);
 
       const mapaPeliculas = new Map(
         dataPelis.map((p) => [p.id, p])
@@ -456,20 +460,93 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
     .sort((a, b) => (b.promedio ?? -1) - (a.promedio ?? -1))
     .slice(0, 12);
 
-  const recomendadas = filtradas.slice().reverse().slice(0, 12);
+  const usuariosGuardados = JSON.parse(localStorage.getItem("cinebit_usuarios") || "{}");
+
+  const favoritosUsuario = usuarioActivo
+    ? usuariosGuardados[usuarioActivo]?.favoritos || []
+    : [];
+  const setFavoritos = new Set(favoritosUsuario);
+
+  let recomendadas = [];
+  let subtituloRecomendadas =
+    "Explora nuevas películas; tus favoritos ayudarán a personalizar esta sección.";
+
+  if (favoritosUsuario.length > 0) {
+    const conteoGeneros = {};
+    peliculas
+      .filter((p) => setFavoritos.has(p.id))
+      .forEach((p) => {
+        (p.generos || []).forEach((g) => {
+          conteoGeneros[g] = (conteoGeneros[g] || 0) + 1;
+        });
+      });
+
+    const candidatos = filtradas.filter((p) => !setFavoritos.has(p.id));
+
+    const afines = candidatos
+      .map((p) => {
+        const puntajeAfinidad = (p.generos || []).reduce(
+          (acc, g) => acc + (conteoGeneros[g] || 0),
+          0
+        );
+        return { ...p, puntajeAfinidad };
+      })
+      .filter(
+        (p) =>
+          p.puntajeAfinidad > 0 &&
+          p.promedio != null &&
+          p.promedio >= UMBRAL_MEJOR_VALORADAS
+      )
+      .sort((a, b) => {
+        const notaA = a.promedio ?? -1;
+        const notaB = b.promedio ?? -1;
+        if (notaB !== notaA) return notaB - notaA;
+        if (b.puntajeAfinidad !== a.puntajeAfinidad) {
+          return b.puntajeAfinidad - a.puntajeAfinidad;
+        }
+        return b.cantidadResenas - a.cantidadResenas;
+      });
+
+    if (afines.length > 0) {
+      const generoTop = Object.entries(conteoGeneros).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const nombreGeneroTop =
+        NOMBRES_GENEROS[generoTop] || generoTop;
+      subtituloRecomendadas = nombreGeneroTop
+        ? `Basadas en tu interés por ${nombreGeneroTop} y tus películas favoritas.`
+        : "Personalizadas según los géneros de tus películas favoritas.";
+
+      recomendadas = afines.slice(0, 12);
+    }
+  }
+
+  if (recomendadas.length === 0) {
+    recomendadas = [...filtradas]
+      .sort((a, b) => {
+        const hashA = Math.sin(a.id.length * 17 + semillaAleatoria * 100);
+        const hashB = Math.sin(b.id.length * 17 + semillaAleatoria * 100);
+        return hashA - hashB;
+      })
+      .slice(0, 12);
+  }
 
   const edadUsuario = calcularEdadActual(usuarioActivo);
   const resenasDisponibles = todasResenas
     .filter((r) => r.peliculaEdad <= edadUsuario && r.texto && r.texto.trim())
     .sort((a, b) => Number(b.estrellas || 0) - Number(a.estrellas || 0));
 
-  const usuariosGuardados = JSON.parse(localStorage.getItem("cinebit_usuarios") || "{}");
+  
   const totalFavoritos = Object.values(usuariosGuardados).reduce(
     (acc, datos) => acc + (Array.isArray(datos?.favoritos) ? datos.favoritos.length : 0),
     0
   );
-  const usuariosLocales = Object.keys(usuariosGuardados).length;
-  const totalUsuarios = Math.max(usuariosLocales, usuarioActivo ? 1 : 0);
+
+  const autoresResenas = new Set(
+    todasResenas.map((r) => r.usuarioId?._id || r.usuarioId || r.autor).filter(Boolean)
+  );
+  const totalUsuarios =
+    usuariosBackend.length > 0
+      ? usuariosBackend.length
+      : Math.max(Object.keys(usuariosGuardados).length, autoresResenas.size, usuarioActivo ? 1 : 0);
 
   const curiosidadActual = curiosidadesMezcladas[indiceCuriosidad];
   const peliCuriosidad = peliculas.find((p) => p.id === curiosidadActual.id);

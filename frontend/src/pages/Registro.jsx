@@ -50,6 +50,10 @@ export default function Registro({ onLogin }) {
   const [enviando, setEnviando] = useState(false);
   const navigate = useNavigate();
 
+  const manejarCambioUsuario = (e) => {
+    setUsuario(e.target.value.replace(/[^a-zA-Z0-9]/g, ""));
+  };
+
   const manejarCambioSinEspacios = (setter) => (e) => {
     setter(e.target.value.replace(/\s+/g, "_"));
   };
@@ -109,6 +113,21 @@ export default function Registro({ onLogin }) {
     }
     if (u.length < 6 || u.length > 20) {
       setMensaje({ texto: "El usuario debe tener entre 6 y 20 caracteres.", exito: false });
+      return;
+    }
+    if (!/^[a-zA-Z0-9]+$/.test(u)) {
+      setMensaje({
+        texto: "El usuario solo puede contener letras y números.",
+        exito: false
+      });
+      return;
+    }
+    const especialesClave = clave.match(/[^a-zA-Z0-9]/g) || [];
+    if (especialesClave.length > 1) {
+      setMensaje({
+        texto: "La contraseña puede contener como máximo 1 carácter especial.",
+        exito: false
+      });
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) {
@@ -266,6 +285,7 @@ export default function Registro({ onLogin }) {
               />
             </div>
           </div>
+          
 
           {mensaje.texto && (
             <p style={{ color: mensaje.exito ? "#4ade80" : "#f87171", margin: 0 }}>

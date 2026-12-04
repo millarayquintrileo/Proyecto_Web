@@ -29,8 +29,217 @@ const CURIOSIDADES = [
     id: "coco",
     texto:
       "Coco está inspirada en la tradición mexicana del Día de Muertos, una celebración que honra la memoria de quienes han fallecido."
+  },
+  {
+    id: "interstellar",
+    texto:
+      "En Interestelar, el equipo plantó 200 hectáreas reales de maíz para filmar las escenas de la granja y luego vendió la cosecha con ganancias."
+  },
+  {
+    id: "tmdb-238",
+    texto:
+      "En El Padrino, el gato que sostiene Marlon Brando fue encontrado en el estudio minutos antes de rodar y no estaba en el guion."
+  },
+  {
+    id: "tmdb-120",
+    texto:
+      "Para El Señor de los Anillos, dos técnicos fabricaron a mano más de 12,5 millones de anillos de cota de malla."
+  },
+  {
+    id: "tmdb-863",
+    texto:
+      "En Toy Story 2, un comando accidental borró el 90 % de la película y se salvó gracias a una copia de respaldo casera de una directora."
+  },
+  {
+    id: "tmdb-603",
+    texto:
+      "La icónica lluvia verde de código en Matrix está formada por caracteres invertidos de recetas de sushi escaneadas."
+  },
+  {
+    id: "tmdb-694",
+    texto:
+      "En El Resplandor, la escena en que Jack Nicholson rompe la puerta con el hacha tomó tres días y destruyó 60 puertas reales."
+  },
+  {
+    id: "tmdb-539",
+    texto:
+      "Para Psicosis, Alfred Hitchcock usó sirope de chocolate como sangre porque lucía mucho más real en blanco y negro."
+  },
+  {
+    id: "tmdb-10681",
+    texto:
+      "En WALL·E, el diseñador de sonido Ben Burtt creó la voz de las cucarachas grabando el clic de unas esposas."
+  },
+  {
+    id: "tmdb-578",
+    texto:
+      "Durante el rodaje de Tiburón, el tiburón mecánico fallaba tanto que Spielberg decidió sugerirlo con la música de John Williams."
+  },
+  {
+    id: "tmdb-27205",
+    texto:
+      "En Origen (Inception), el pasillo giratorio del hotel fue un set físico real construido sobre una centrifugadora gigante."
+  },
+  {
+    id: "tmdb-105",
+    texto:
+      "Para Volver al Futuro, el sonido del DeLorean viajando en el tiempo se creó combinando el rugido de un V8 con un órgano eléctrico."
+  },
+  {
+    id: "tmdb-550",
+    texto:
+      "En El Club de la Pelea, se escondió al menos un vaso de café de Starbucks en casi todas las escenas de la película."
+  },
+  {
+    id: "tmdb-85",
+    texto:
+      "En Indiana Jones: En busca del arca perdida, Harrison Ford improvisó disparar al espadachín porque tenía intoxicación alimentaria."
+  },
+  {
+    id: "tmdb-78",
+    texto:
+      "En Blade Runner (1982), Rutger Hauer improvisó una de las frases más recordadas de la película: el famoso discurso sobre los momentos que se perderán como lágrimas en la lluvia."
+  },
+  {
+    id: "alicia1951",
+    texto:
+      "En Alicia en el país de las maravillas (1951), los animadores estudiaron los movimientos y expresiones de actores reales para utilizarlos como referencia al crear a los personajes animados."
+  },
+  {
+    id: "spider-verso",
+    texto:
+      "En Spider-Man: A través del Spider-Verso (2023), cada universo tiene un estilo de animación diferente, con técnicas visuales que representan la personalidad y el mundo de cada Spider-Man."
+  },
+  {
+    id: "batman-caballero-noche",
+    texto:
+      "En Batman: El caballero de la noche, Heath Ledger mantuvo un diario durante la preparación de su personaje, donde anotaba pensamientos, dibujos y características que lo ayudaban a construir la personalidad del Joker."
+  },
+  {
+    id: "soncomoninos",
+    texto:
+      "En Son como niños (2010), gran parte del elenco ya tenía una amistad fuera de cámaras, por lo que muchas escenas de bromas y discusiones surgieron de la improvisación de los actores."
+  },
+  {
+    id: "salchicha",
+    texto:
+      "En La fiesta de las salchichas (2016), los animadores tuvieron que crear expresiones y movimientos para alimentos de todo tipo, convirtiendo objetos cotidianos del supermercado en personajes con personalidad propia."
+  },
+  {
+    id: "tmdb-19995",
+    texto:
+      "En Avatar (2009), James Cameron desarrolló un sistema de captura de movimiento que permitía ver en tiempo real cómo se veían los personajes digitales mientras los actores interpretaban sus escenas."
+  },
+  {
+    id: "tmdb-76600",
+    texto:
+      "En Avatar: El sentido del agua (2022), los actores tuvieron que aprender buceo libre para filmar las escenas submarinas sin tanques de oxígeno, logrando aguantar la respiración varios minutos bajo el agua."
+  },
+  {
+    id: "deadpool",
+    texto:
+      "En Deadpool (2016), Ryan Reynolds llevaba años intentando conseguir que se realizara la película. Incluso participó en la filtración de unas imágenes de prueba que ayudaron a convencer al estudio de producirla."
+  },
+  {
+    id: "tmdb-284052",
+    texto:
+      "En Doctor Strange (2016), los efectos visuales de las dimensiones alternativas se inspiraron en parte en los dibujos psicodélicos de los cómics originales del personaje."
+  },
+  {
+    id: "tmdb-4935",
+    texto:
+      "En El castillo ambulante (2004), Hayao Miyazaki diseñó el castillo como una enorme estructura mecánica formada por piezas que parecen moverse de manera independiente, dándole una apariencia casi viva."
+  },
+  {
+    id: "el-viaje-de-chihiro",
+    texto:
+      "En El viaje de Chihiro (2001), la protagonista fue inspirada parcialmente en la hija de diez años de un amigo de Hayao Miyazaki, quien quería crear una película para niñas que estaban entrando en la adolescencia."
+  },
+  {
+    id: "tmdb-346698",
+    texto:
+      "En Barbie (2023), la producción utilizó tanta pintura rosada de la marca Rosco para construir Barbieland que llegó a provocar una escasez internacional de ese color durante el rodaje."
+  },
+  {
+    id: "tmdb-671",
+    texto:
+      "En Harry Potter y la piedra filosofal, los productores encargaron miles de objetos y elementos de utilería para construir Hogwarts. Muchos de ellos fueron fabricados a mano y se reutilizaron en las siguientes películas."
+  },
+  {
+    id: "tmdb-424694",
+    texto:
+      "En Bohemian Rhapsody (2018), Rami Malek utilizó una prótesis dental para reproducir la característica dentadura de Freddie Mercury y modificar su forma de hablar y cantar."
+  },
+  {
+    id: "tmdb-936075",
+    texto:
+      "En Michael (2026), el protagonista Jaafar Jackson es sobrino del verdadero Michael Jackson. Esta fue su primera gran actuación cinematográfica y su parecido físico y sus movimientos fueron algunos de los aspectos más comentados de su elección."
+  },
+  {
+    id: "tmdb-824",
+    texto:
+      "En Moulin Rouge! (2001), Nicole Kidman sufrió una lesión en las costillas durante los ensayos de baile y además se fracturó una costilla al intentar entrar en un corsé demasiado ajustado."
+  },
+  {
+    id: "tmdb-8966",
+    texto:
+      "En Crepúsculo (2008), Robert Pattinson tuvo que utilizar lentes de contacto de color dorado para interpretar a Edward Cullen, pero los lentes eran tan incómodos que le causaban molestias durante el rodaje."
+  },
+  {
+    id: "tmdb-244786",
+    texto:
+      "En Whiplash (2014), Miles Teller realmente tocó la batería durante muchas de las escenas y terminó con las manos lastimadas y ampollas debido a la intensidad de los ensayos."
+  },
+  {
+    id: "tmdb-162",
+    texto:
+      "En El joven manos de tijera (1990), Johnny Depp tenía que soportar un traje de cuero bastante incómodo y pesado. Durante el rodaje llegó a desmayarse debido al calor."
+  },
+  {
+    id: "tmdb-152601",
+    texto:
+      "En Her (2013), Samantha, la inteligencia artificial interpretada por Scarlett Johansson, no fue la voz original del personaje. Durante una parte del rodaje se utilizó otra actriz y posteriormente Johansson grabó sus diálogos."
+  },
+  {
+    id: "tmdb-44214",
+    texto:
+      "En El cisne negro (2010), Natalie Portman entrenó ballet durante aproximadamente un año antes del rodaje para conseguir la preparación física necesaria para interpretar a una bailarina profesional."
+  },
+  {
+    id: "lalaland",
+    texto:
+      "En La La Land (2016), la escena del baile en la colina al atardecer se filmó en una sola toma continua, lo que requirió una coreografía y coordinación muy precisas entre los actores y el equipo."
+  },
+  {
+    id: "tmdb-10020",
+    texto:
+      "En La bella y la bestia (1991), fue la primera película animada en ser nominada al Óscar a mejor película cuando todavía no existía una categoría exclusiva para películas animadas."
+  },
+  {
+    id: "tmdb-854",
+    texto:
+      "En La máscara (1994), Jim Carrey utilizó su experiencia como comediante e imitador para crear muchas de las expresiones exageradas del personaje, inspirándose también en los dibujos animados clásicos."
+  },
+  {
+    id: "tmdb-3933",
+    texto:
+      "En El cadáver de la novia (2005), cada segundo de película requirió aproximadamente 24 fotografías individuales, ya que fue realizada mediante la técnica de animación stop motion."
+  },
+  {
+    id: "obsesion",
+    texto:
+      "En Obsesión (2025), del director Curry Barker, la película se realizó con un presupuesto aproximado de 750.000 dólares y se filmó en Los Ángeles en tan solo unos 20 días."
   }
 ];
+
+function mezclarCuriosidades(lista) {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
 
 const NOMBRES_GENEROS = {
   accion: "Acción",
@@ -158,6 +367,9 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
   const [busqueda, setBusqueda] = useState("");
   const [genero, setGenero] = useState("todos");
   const [generoAleatoria, setGeneroAleatoria] = useState("todos");
+  const [curiosidadesMezcladas, setCuriosidadesMezcladas] = useState(() =>
+    mezclarCuriosidades(CURIOSIDADES)
+  );
   const [indiceCuriosidad, setIndiceCuriosidad] = useState(0);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -259,8 +471,17 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
   const usuariosLocales = Object.keys(usuariosGuardados).length;
   const totalUsuarios = Math.max(usuariosLocales, usuarioActivo ? 1 : 0);
 
-  const curiosidadActual = CURIOSIDADES[indiceCuriosidad];
+  const curiosidadActual = curiosidadesMezcladas[indiceCuriosidad];
   const peliCuriosidad = peliculas.find((p) => p.id === curiosidadActual.id);
+
+  const siguienteCuriosidad = () => {
+    if (indiceCuriosidad + 1 >= curiosidadesMezcladas.length) {
+      setCuriosidadesMezcladas(mezclarCuriosidades(CURIOSIDADES));
+      setIndiceCuriosidad(0);
+    } else {
+      setIndiceCuriosidad((prev) => prev + 1);
+    }
+  };
 
   return (
     <div className="pagina-inicio">
@@ -363,7 +584,7 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
             <button
               type="button"
               className="boton-lateral"
-              onClick={() => setIndiceCuriosidad((i) => (i + 1) % CURIOSIDADES.length)}
+              onClick={siguienteCuriosidad}
             >
               Otra curiosidad <span aria-hidden="true">↻</span>
             </button>

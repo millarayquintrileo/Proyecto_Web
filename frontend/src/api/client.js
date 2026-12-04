@@ -48,6 +48,7 @@ export async function obtenerPeliculas() {
 }
 
 export async function obtenerPeliculaPorId(id) {
+  
   const res = await fetch(`${API_URL}/peliculas/${id}`);
 
   if (!res.ok) {
@@ -55,6 +56,16 @@ export async function obtenerPeliculaPorId(id) {
   }
 
   return res.json();
+}
+export async function obtenerUsuarios() {
+  const res = await fetch(`${API_URL}/usuarios`, {
+    credentials: "include"
+  });
+
+  if (!res.ok) return [];
+
+  const data = await res.json().catch(() => []);
+  return Array.isArray(data) ? data : data.usuarios || [];
 }
 
 // ===== USUARIOS Y AUTENTICACIÓN =====

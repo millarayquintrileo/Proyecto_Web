@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import {
   obtenerPerfil,
   alternarFavorito,
-  actualizarDescripcion
+  actualizarDescripcion,
+  obtenerPeliculas
 } from "../api/client";
 import { Cargando, MensajeError, EstadoVacio } from "../components/EstadoUI";
 
@@ -20,6 +21,7 @@ function formatearFechaIngreso(fechaStr) {
 
 export default function Perfil({ usuarioActivo }) {
   const [perfil, setPerfil] = useState(null);
+  const [titulosPorId, setTitulosPorId] = useState({});
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
 
@@ -35,8 +37,14 @@ export default function Perfil({ usuarioActivo }) {
     }
     try {
       setCargando(true);
-      setError(null);
-      const data = await obtenerPerfil(usuarioActivo);
+      const [data, peliculas] = await Promise.all([
+        obtenerPerfil(usuarioActivo),
+        obtenerPeliculas().catch(() => [])
+      ]);
+      const mapaTitulos = Object.fromEntries(
+        peliculas.map((p) => [p.id, p.titulo])
+      );
+      setTitulosPorId(mapaTitulos);
       setPerfil(data);
       setTextoBio((data.descripcion || "").slice(0, 150));
     } catch (err) {
@@ -103,6 +111,8 @@ export default function Perfil({ usuarioActivo }) {
           <Cargando mensaje="Cargando tu perfil cinéfilo..." />
         ) : error ? (
           <MensajeError mensaje={error} onReintentar={cargarPerfil} />
+        ) : !perfil ? (
+          <Cargando mensaje="Cargando tu perfil cinéfilo..." />
         ) : (
           <>
             <section
@@ -311,7 +321,7 @@ export default function Perfil({ usuarioActivo }) {
                     <article key={r._id} className="tarjeta-resena-perfil">
                       <div className="cabecera-resena-perfil">
                         <Link to={`/pelicula/${r.peliculaId}`} className="enlace-dorado">
-                          Película: {r.peliculaId}
+                          {titulosPorId[r.peliculaId] || r.peliculaId}
                         </Link>
                         <span className="resena-estrellas">{"★".repeat(r.estrellas)}</span>
                       </div>

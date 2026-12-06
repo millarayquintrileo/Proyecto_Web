@@ -7,6 +7,7 @@ const rutasPeliculas = require('./routes/peliculas');
 const rutasUsuarios = require('./routes/usuarios');
 const rutasLogin = require('./routes/login');
 const rutasResenas = require('./routes/reseñas');
+const rutasListas = require('./routes/listas');
 const app = express();
 const puerto = Number(process.env.PORT || 3000);
 
@@ -17,7 +18,7 @@ app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', 'http://localhost:5173');
   res.header('Access-Control-Allow-Credentials', 'true');
   res.header('Vary', 'Origin');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.sendStatus(200);
   next();
@@ -59,6 +60,7 @@ app.use('/api/peliculas', rutasPeliculas);
 app.use('/api/usuarios', rutasUsuarios);
 app.use('/api/login', rutasLogin);
 app.use('/api/resenas', rutasResenas);
+app.use('/api/listas', rutasListas);
 app.use((req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
 app.use((error, req, res, next) => {
   informarError(error);

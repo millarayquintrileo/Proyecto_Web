@@ -1,15 +1,5 @@
 const API_URL = "http://localhost:3000/api";
 
-const STORAGE_USUARIOS = "cinebit_usuarios";
-
-function leerUsuarios() {
-  return JSON.parse(localStorage.getItem(STORAGE_USUARIOS) || "{}");
-}
-
-function guardarUsuarios(usuarios) {
-  localStorage.setItem(STORAGE_USUARIOS, JSON.stringify(usuarios));
-}
-
 // ===== CENSURA DE PALABRAS =====
 
 const palabrasProhibidas = [
@@ -48,7 +38,6 @@ export async function obtenerPeliculas() {
 }
 
 export async function obtenerPeliculaPorId(id) {
-  
   const res = await fetch(`${API_URL}/peliculas/${id}`);
 
   if (!res.ok) {
@@ -56,16 +45,6 @@ export async function obtenerPeliculaPorId(id) {
   }
 
   return res.json();
-}
-export async function obtenerUsuarios() {
-  const res = await fetch(`${API_URL}/usuarios`, {
-    credentials: "include"
-  });
-
-  if (!res.ok) return [];
-
-  const data = await res.json().catch(() => []);
-  return Array.isArray(data) ? data : data.usuarios || [];
 }
 
 // ===== USUARIOS Y AUTENTICACIÓN =====
@@ -90,19 +69,6 @@ export async function registrarUsuario({
   if (!res.ok) {
     throw new Error(data.error || "No se pudo crear la cuenta.");
   }
-
-  const usuarios = leerUsuarios();
-  const nombre = data.usuario.usuario;
-
-  usuarios[nombre] = {
-    correo: data.usuario.correo,
-    fechaNacimiento,
-    fechaCreacion: data.usuario.createdAt || new Date().toISOString(),
-    descripcion: usuarios[nombre]?.descripcion || "",
-    favoritos: usuarios[nombre]?.favoritos || []
-  };
-
-  guardarUsuarios(usuarios);
 
   if (fechaNacimiento) {
     localStorage.setItem(
@@ -169,45 +135,33 @@ export async function cerrarSesionBackend() {
   }).catch(() => {});
 }
 
-// ===== PERFIL, DESCRIPCIÓN Y FAVORITOS =====
+
+// ===== PERFIL, DESCRIPCIÓN Y FAVORITOS (MONGODB) =====
+
+// CONSULTAR PERFIL PÚBLICO
 
 export async function obtenerPerfil(usuario) {
-  const sesion = await obtenerSesionActiva().catch(() => null);
+  if (!usuario) {
+    throw new Error("Nombre de usuario no válido.");
+  }
 
-  const usuarios = leerUsuarios();
-
-  const datos = usuarios[usuario] || {
-    fechaNacimiento: "",
-    fechaCreacion: "",
-    descripcion: "",
-    favoritos: []
-  };
-
-  const todasResenas = await obtenerResenas();
-
-  const misResenas = todasResenas.filter((r) => {
-    const autorId = r.usuarioId?._id ?? r.usuarioId;
-
-    return sesion?.id &&
-      String(autorId) === String(sesion.id);
-  });
-
-  const todasPeliculas = await obtenerPeliculas().catch(() => []);
-
-  const peliculasFavoritas = todasPeliculas.filter((p) =>
-    (datos.favoritos || []).includes(p.id)
+  const res = await fetch(
+    `${API_URL}/usuarios/${encodeURIComponent(usuario)}`,
+    { credentials: "include" }
   );
 
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || "No se pudo cargar el perfil.");
+  }
+
   return {
-    usuario,
-    correo: sesion?.correo || datos.correo || "",
-    fechaNacimiento: sesion?.fechaNacimiento
-      ? String(sesion.fechaNacimiento).slice(0, 10)
-      : datos.fechaNacimiento,
-    fechaCreacion: sesion?.createdAt || datos.fechaCreacion || "",
-    descripcion: datos.descripcion || "",
-    favoritos: peliculasFavoritas,
-    resenas: misResenas
+    usuario: data.usuario,
+    fechaCreacion: data.fechaCreacion,
+    descripcion: data.descripcion || "",
+    favoritos: data.favoritos || [],
+    resenas: (data.resenas || []).map((r) => adaptarResena(r))
   };
 }
 
@@ -218,49 +172,63 @@ export async function actualizarDescripcion(usuario, descripcion) {
     throw new Error("Inicia sesión para editar tu descripción.");
   }
 
-  const usuarios = leerUsuarios();
-
-  if (!usuarios[usuario]) {
-    usuarios[usuario] = { favoritos: [] };
-  }
-
   const limpia = censurarTexto(
     String(descripcion || "").trim()
   );
 
-  usuarios[usuario].descripcion = limpia;
+  const res = await fetch(`${API_URL}/usuarios/perfil`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({
+      descripcion: limpia
+    })
+  });
 
-  guardarUsuarios(usuarios);
+  const data = await res.json().catch(() => ({}));
 
-  return limpia;
+  if (!res.ok) {
+    throw new Error(data.error || "No se pudo actualizar la descripción.");
+  }
+
+  return data.descripcion;
 }
 
-// FAVORITOS
+// AÑADIR O QUITAR FAVORITOS
 
 export async function alternarFavorito(usuario, peliculaId) {
   if (!usuario) {
     throw new Error("Inicia sesión para guardar favoritos.");
   }
 
-  const usuarios = leerUsuarios();
+  const res = await fetch(`${API_URL}/usuarios/perfil/favoritos`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ peliculaId })
+  });
 
-  if (!usuarios[usuario]) {
-    usuarios[usuario] = {
-      fechaNacimiento: "",
-      favoritos: []
-    };
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || "No se pudo actualizar favoritos.");
   }
 
-  const lista = usuarios[usuario].favoritos || [];
-  const existe = lista.includes(peliculaId);
+  return data.favoritos.includes(peliculaId);
+}
 
-  usuarios[usuario].favoritos = existe
-    ? lista.filter((id) => id !== peliculaId)
-    : [...lista, peliculaId];
+// ESTADÍSTICAS GENERALES
 
-  guardarUsuarios(usuarios);
+export async function obtenerEstadisticas() {
+  const res = await fetch(`${API_URL}/usuarios/estadisticas`);
 
-  return !existe;
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || "No se pudieron cargar las estadísticas.");
+  }
+
+  return data;
 }
 
 // ===== RESEÑAS (DESDE MONGODB) =====
@@ -354,6 +322,319 @@ export async function editarResena(
 
 export async function eliminarResena(id) {
   await solicitarResenas(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE"
+    }
+  );
+}
+
+
+// SOLICITAR LISTAS
+
+async function solicitarListas(ruta = "", opciones = {}) {
+  const res = await fetch(`${API_URL}/listas${ruta}`, {
+    ...opciones,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json"
+    }
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || "Error al gestionar las listas.");
+  }
+
+  return data;
+}
+
+// CREAR LISTA
+
+export async function crearLista({ nombre, descripcion = "", publica = false }) {
+  const data = await solicitarListas("", {
+    method: "POST",
+    body: JSON.stringify({ nombre, descripcion, publica })
+  });
+
+  return data.lista;
+}
+
+// CONSULTAR MIS LISTAS
+
+export async function obtenerMisListas() {
+  const data = await solicitarListas("/mis-listas");
+  return data.listas;
+}
+
+// CONSULTAR LISTAS PÚBLICAS DE UN USUARIO
+
+export async function obtenerListasUsuario(usuario) {
+  const data = await solicitarListas(
+    `/usuario/${encodeURIComponent(usuario)}`
+  );
+
+  return data.listas;
+}
+
+// CONSULTAR UNA LISTA
+
+export async function obtenerLista(id) {
+  const data = await solicitarListas(
+    `/${encodeURIComponent(id)}`
+  );
+
+  return data.lista;
+}
+
+// EDITAR LISTA
+
+export async function editarLista(id, cambios) {
+  const data = await solicitarListas(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(cambios)
+    }
+  );
+
+  return data.lista;
+}
+
+// AÑADIR PELÍCULA A UNA LISTA
+
+export async function agregarPeliculaLista(id, peliculaId) {
+  const data = await solicitarListas(
+    `/${encodeURIComponent(id)}/peliculas`,
+    {
+      method: "POST",
+      body: JSON.stringify({ peliculaId })
+    }
+  );
+
+  return data.peliculas;
+}
+
+// QUITAR PELÍCULA DE UNA LISTA
+
+export async function quitarPeliculaLista(id, peliculaId) {
+  const data = await solicitarListas(
+    `/${encodeURIComponent(id)}/peliculas/${encodeURIComponent(peliculaId)}`,
+    {
+      method: "DELETE"
+    }
+  );
+
+  return data.peliculas;
+}
+
+// ELIMINAR LISTA
+
+export async function eliminarLista(id) {
+  await solicitarListas(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE"
+    }
+  );
+}
+
+// SOLICITUDES ADMINISTRATIVAS
+
+async function solicitarUsuariosAdmin(ruta, opciones = {}) {
+  const res = await fetch(`${API_URL}/usuarios/admin${ruta}`, {
+    ...opciones,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...opciones.headers
+    }
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || "Error al gestionar los usuarios.");
+  }
+
+  return data;
+}
+
+// CONSULTAR TODOS LOS USUARIOS (ADMIN)
+
+export async function obtenerUsuariosAdmin() {
+  const data = await solicitarUsuariosAdmin("");
+  return data.usuarios;
+}
+
+// CONSULTAR PERFIL COMPLETO (ADMIN)
+
+export async function obtenerUsuarioAdmin(id) {
+  return await solicitarUsuariosAdmin(`/${encodeURIComponent(id)}`);
+}
+
+// EDITAR PERFIL (ADMIN)
+
+export async function actualizarUsuarioAdmin(id, cambios) {
+  return await solicitarUsuariosAdmin(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(cambios)
+    }
+  );
+}
+
+// ELIMINAR PERFIL (ADMIN)
+
+export async function eliminarUsuarioAdmin(id) {
+  return await solicitarUsuariosAdmin(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE"
+    }
+  );
+}
+
+// SOLICITUDES ADMINISTRATIVAS DE RESEÑAS
+
+async function solicitarResenasAdmin(ruta, opciones = {}) {
+  const res = await fetch(`${API_URL}/resenas/admin${ruta}`, {
+    ...opciones,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...opciones.headers
+    }
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || "Error al gestionar las reseñas.");
+  }
+
+  return data;
+}
+
+// CONSULTAR TODAS LAS RESEÑAS (ADMIN)
+
+export async function obtenerResenasAdmin() {
+  return await solicitarResenasAdmin("");
+}
+
+// EDITAR CUALQUIER RESEÑA (ADMIN)
+
+export async function actualizarResenaAdmin(id, cambios) {
+  return await solicitarResenasAdmin(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(cambios)
+    }
+  );
+}
+
+// ELIMINAR CUALQUIER RESEÑA (ADMIN)
+
+export async function eliminarResenaAdmin(id) {
+  return await solicitarResenasAdmin(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE"
+    }
+  );
+}
+
+// SOLICITUDES ADMINISTRATIVAS DE LISTAS
+
+async function solicitarListasAdmin(ruta, opciones = {}) {
+  const res = await fetch(`${API_URL}/listas/admin${ruta}`, {
+    ...opciones,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...opciones.headers
+    }
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || "Error al gestionar las listas.");
+  }
+
+  return data;
+}
+
+// CONSULTAR TODAS LAS LISTAS (ADMIN)
+
+export async function obtenerListasAdmin() {
+  const data = await solicitarListasAdmin("");
+  return data.listas;
+}
+
+// ELIMINAR CUALQUIER LISTA (ADMIN)
+
+export async function eliminarListaAdmin(id) {
+  return await solicitarListasAdmin(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE"
+    }
+  );
+}
+
+// SOLICITUDES ADMINISTRATIVAS DE PELÍCULAS
+
+async function solicitarPeliculasAdmin(ruta, opciones = {}) {
+  const res = await fetch(`${API_URL}/peliculas/admin${ruta}`, {
+    ...opciones,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...opciones.headers
+    }
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(data.error || "Error al gestionar las películas.");
+  }
+
+  return data;
+}
+
+// CONSULTAR TODAS LAS PELÍCULAS (ADMIN)
+export async function obtenerPeliculasAdmin() {
+  const data = await solicitarPeliculasAdmin("");
+  return data.peliculas;
+}
+
+// CREAR PELÍCULA (ADMIN)
+export async function crearPeliculaAdmin(pelicula) {
+  return await solicitarPeliculasAdmin("", {
+    method: "POST",
+    body: JSON.stringify(pelicula)
+  });
+}
+
+// EDITAR PELÍCULA (ADMIN)
+export async function actualizarPeliculaAdmin(id, cambios) {
+  return await solicitarPeliculasAdmin(
+    `/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(cambios)
+    }
+  );
+}
+
+// ELIMINAR PELÍCULA (ADMIN)
+export async function eliminarPeliculaAdmin(id) {
+  return await solicitarPeliculasAdmin(
     `/${encodeURIComponent(id)}`,
     {
       method: "DELETE"

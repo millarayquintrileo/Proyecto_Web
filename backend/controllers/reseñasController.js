@@ -252,3 +252,138 @@ exports.obtenerTodasResenas = async (req, res) => {
     });
   }
 };
+
+// GESTIÓN ADMINISTRATIVA DE RESEÑAS
+
+// Obtener todas las reseñas con usuario y película
+exports.obtenerTodasResenasAdmin = async (req, res) => {
+  try {
+    const resenas = await Resena.find()
+      .populate('usuarioId', 'usuario')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const peliculas = await Pelicula.find({
+      id: { $in: resenas.map(resena => resena.peliculaId) }
+    })
+      .select('id titulo')
+      .lean();
+
+    const peliculasPorId = new Map(
+      peliculas.map(pelicula => [pelicula.id, pelicula])
+    );
+
+    const resultado = resenas.map(resena => ({
+      ...resena,
+      usuario: resena.usuarioId?.usuario || 'Usuario eliminado',
+      pelicula: peliculasPorId.get(resena.peliculaId) || null
+    }));
+
+    return res.status(200).json(resultado);
+
+  } catch (error) {
+    console.error('Error al obtener reseñas administrativas:', error);
+
+    return res.status(500).json({
+      error: 'No se pudieron obtener las reseñas.'
+    });
+  }
+};
+
+
+// Editar cualquier reseña como administrador
+exports.actualizarResenaAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { puntuacion, texto } = req.body || {};
+
+    if (!require('mongoose').isValidObjectId(id)) {
+      return res.status(400).json({
+        error: 'Identificador de reseña inválido.'
+      });
+    }
+
+    if (
+      !Number.isInteger(puntuacion) ||
+      puntuacion < 1 ||
+      puntuacion > 5
+    ) {
+      return res.status(400).json({
+        error: 'La puntuación debe estar entre 1 y 5 estrellas.'
+      });
+    }
+
+    if (
+      typeof texto !== 'string' ||
+      !texto.trim() ||
+      texto.trim().length > 2000
+    ) {
+      return res.status(400).json({
+        error: 'La reseña debe tener entre 1 y 2000 caracteres.'
+      });
+    }
+
+    const resena = await Resena.findByIdAndUpdate(
+      id,
+      {
+        puntuacion,
+        texto: texto.trim()
+      },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+
+    if (!resena) {
+      return res.status(404).json({
+        error: 'Reseña no encontrada.'
+      });
+    }
+
+    return res.status(200).json({
+      mensaje: 'Reseña actualizada correctamente.',
+      resena
+    });
+
+  } catch (error) {
+    console.error('Error al actualizar reseña como administrador:', error);
+
+    return res.status(500).json({
+      error: 'No se pudo actualizar la reseña.'
+    });
+  }
+};
+
+
+// Eliminar cualquier reseña como administrador
+exports.eliminarResenaAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!require('mongoose').isValidObjectId(id)) {
+      return res.status(400).json({
+        error: 'Identificador de reseña inválido.'
+      });
+    }
+
+    const resena = await Resena.findByIdAndDelete(id);
+
+    if (!resena) {
+      return res.status(404).json({
+        error: 'Reseña no encontrada.'
+      });
+    }
+
+    return res.status(200).json({
+      mensaje: 'Reseña eliminada correctamente.'
+    });
+
+  } catch (error) {
+    console.error('Error al eliminar reseña como administrador:', error);
+
+    return res.status(500).json({
+      error: 'No se pudo eliminar la reseña.'
+    });
+  }
+};

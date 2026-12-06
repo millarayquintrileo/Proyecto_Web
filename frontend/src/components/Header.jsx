@@ -20,8 +20,12 @@ export default function Header({ usuarioActivo, onLogin, onLogout }) {
     try {
       setValidando(true);
       setErrorLogin("");
-      const { usuario } = await iniciarSesion({ usuario: nombre, clave: claveInput });
-      onLogin(usuario);
+      const cuenta = await iniciarSesion({
+        usuario: nombre,
+        clave: claveInput
+      });
+
+      onLogin(cuenta);
       setNombreInput("");
       setClaveInput("");
       if (detailsRef.current) detailsRef.current.open = false;

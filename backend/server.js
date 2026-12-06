@@ -12,6 +12,9 @@ const app = express();
 const puerto = Number(process.env.PORT || 3000);
 
 app.disable('x-powered-by');
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 'loopback');
+}
 
 // Habilitar CORS para permitir peticiones desde el frontend (Vite)
 app.use((req, res, next) => {

@@ -30,7 +30,7 @@ router.post('/', async (req, res, next) => {
     const usuarioLimpio = usuario.trim().toLowerCase();
     const correoLimpio = correo.trim().toLowerCase();
 
-    if (!/^[a-zA-Z0-9_]+$/.test(usuarioLimpio)) {
+    if (!/^[a-zA-Z0-9_.]+$/.test(usuarioLimpio)) {
       return res.status(400).json({
         error: 'El nombre de usuario solo puede contener letras, números y guion bajo (_).'
       });
@@ -39,6 +39,13 @@ router.post('/', async (req, res, next) => {
     if (/\s/.test(clave)) {
       return res.status(400).json({
         error: 'La contraseña no puede contener espacios.'
+      });
+    }
+    const caracteresEspeciales = clave.match(/[^a-zA-Z0-9]/g) || [];
+
+    if (caracteresEspeciales.length > 1) {
+      return res.status(400).json({
+        error: 'La contraseña puede contener como máximo un carácter especial.'
       });
     }
 
@@ -327,7 +334,7 @@ router.get(
       })
         .select('id titulo')
         .lean();
-      
+
       const peliculasPorId = new Map(
         peliculas.map(pelicula => [pelicula.id, pelicula])
       );
@@ -345,7 +352,7 @@ router.get(
 
       return res.status(200).json({
         usuario: {
-         ...cuenta,
+          ...cuenta,
           favoritos: favoritosConPelicula,
           totalFavoritos: cuenta.favoritos?.length || 0
         },
@@ -397,10 +404,10 @@ router.patch(
           typeof usuario !== 'string' ||
           usuario.trim().length < 6 ||
           usuario.trim().length > 20 ||
-          !/^[a-zA-Z0-9_]+$/.test(usuario.trim())
+          !/^[a-zA-Z0-9_.]+$/.test(usuario.trim())
         ) {
           return res.status(400).json({
-            error: 'El usuario debe tener entre 6 y 20 caracteres y solo puede contener letras, números y guion bajo.'
+            error: 'El nombre de usuario solo puede contener letras, números, puntos y guion bajo (_).'
           });
         }
 
@@ -439,6 +446,29 @@ router.patch(
         ) {
           return res.status(400).json({
             error: 'La fecha de nacimiento no es válida.'
+          });
+        }
+
+        const hoy = new Date().toISOString().slice(0, 10);
+
+        const [anioActual, mesActual, diaActual] =
+          hoy.split('-').map(Number);
+
+        const [anioNac, mesNac, diaNac] =
+          fechaNacimiento.split('-').map(Number);
+
+        let edad = anioActual - anioNac;
+
+        if (
+          mesActual < mesNac ||
+          (mesActual === mesNac && diaActual < diaNac)
+        ) {
+          edad--;
+        }
+
+        if (edad < 5 || edad > 100) {
+          return res.status(400).json({
+            error: 'La edad debe estar entre 5 y 100 años.'
           });
         }
 
@@ -591,14 +621,14 @@ router.get('/:usuario', async (req, res, next) => {
       .map(id => peliculasPorId.get(id))
       .filter(Boolean);
 
-      const idsResenas = [...new Set(resenas.map(r => r.peliculaId))];
-      const peliculasResenas = await Pelicula.find({ id: { $in: idsResenas }}).select('id titulo').lean();
-      const titulosPorId = new Map(peliculasResenas.map(p => [p.id, p.titulo]));
+    const idsResenas = [...new Set(resenas.map(r => r.peliculaId))];
+    const peliculasResenas = await Pelicula.find({ id: { $in: idsResenas } }).select('id titulo').lean();
+    const titulosPorId = new Map(peliculasResenas.map(p => [p.id, p.titulo]));
 
-const resenasConTitulo = resenas.map(r => ({
-  ...r,
-  peliculaTitulo: titulosPorId.get(r.peliculaId) || r.peliculaId
-}));
+    const resenasConTitulo = resenas.map(r => ({
+      ...r,
+      peliculaTitulo: titulosPorId.get(r.peliculaId) || r.peliculaId
+    }));
 
     return res.status(200).json({
       usuario: cuenta.usuario,

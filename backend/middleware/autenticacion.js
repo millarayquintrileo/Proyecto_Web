@@ -10,7 +10,7 @@ async function requiereAutenticacion(req, res, next) {
 
     const cuenta = await Usuario.findById(
       req.session.usuarioId
-    ).select('_id usuario rol');
+    ).select('_id usuario rol fechaNacimiento');
 
     if (!cuenta) {
       return res.status(401).json({
@@ -23,7 +23,7 @@ async function requiereAutenticacion(req, res, next) {
       usuario: cuenta.usuario,
       rol: cuenta.rol
     };
-
+    req.fechaNacimientoUsuario = cuenta.fechaNacimiento;
     next();
 
   } catch (error) {

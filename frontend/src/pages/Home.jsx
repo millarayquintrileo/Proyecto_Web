@@ -8,6 +8,10 @@ import {
   obtenerPerfil
 } from "../api/client";
 import { Cargando, MensajeError } from "../components/EstadoUI";
+import {
+  obtenerFechaNacimientoSesion,
+  calcularEdadDesdeFecha
+} from "../api/client";
 
 const CURIOSIDADES = [
   {
@@ -267,26 +271,6 @@ function formatearGeneros(generos) {
     .join(" · ");
 }
 
-function calcularEdadActual(usuarioActivo) {
-  if (!usuarioActivo) return 0;
-  const usuarios = JSON.parse(localStorage.getItem("cinebit_usuarios") || "{}");
-  const f =
-    localStorage.getItem("userBirthdate") ||
-    usuarios[usuarioActivo]?.fechaNacimiento;
-  if (!f) return 99;
-  // ... el resto queda igual
-  const nac = new Date(f.includes("T") ? f : `${f}T00:00:00`);
-  const hoy = new Date();
-  if (isNaN(nac.getTime()) || nac > hoy) return 0;
-  let edad = hoy.getFullYear() - nac.getFullYear();
-  if (
-    hoy.getMonth() < nac.getMonth() ||
-    (hoy.getMonth() === nac.getMonth() && hoy.getDate() < nac.getDate())
-  ) {
-    edad--;
-  }
-  return edad;
-}
 
 function CarruselPeliculas({ titulo, subtitulo, idTitulo, peliculas, mensajeVacio }) {
   const carruselRef = useRef(null);
@@ -366,6 +350,42 @@ function CarruselPeliculas({ titulo, subtitulo, idTitulo, peliculas, mensajeVaci
 }
 
 export default function Home({ usuarioActivo, rolActivo, onLogin, onLogout }) {
+  const [edadSesion, setEdadSesion] = useState({
+    usuario: null,
+    edad: 0
+  });
+  useEffect(() => {
+    let activo = true;
+
+    setEdadSesion({
+      usuario: usuarioActivo,
+      edad: 0
+    });
+
+    if (usuarioActivo) {
+      obtenerFechaNacimientoSesion(usuarioActivo)
+        .then((fecha) => {
+          if (activo) {
+            setEdadSesion({
+              usuario: usuarioActivo,
+              edad: calcularEdadDesdeFecha(fecha)
+            });
+          }
+        })
+        .catch(() => {
+          if (activo) {
+            setEdadSesion({
+              usuario: usuarioActivo,
+              edad: 0
+            });
+          }
+        });
+    }
+
+    return () => {
+      activo = false;
+    };
+  }, [usuarioActivo]);
   const [peliculas, setPeliculas] = useState([]);
   const [todasResenas, setTodasResenas] = useState([]);
   const [estadisticas, setEstadisticas] = useState(null);
@@ -454,6 +474,7 @@ export default function Home({ usuarioActivo, rolActivo, onLogin, onLogout }) {
     const promedio = notas.length
       ? notas.reduce((a, b) => a + b, 0) / notas.length
       : null;
+
     return { ...p, cantidadResenas: resPeli.length, promedio };
   });
 
@@ -537,7 +558,10 @@ export default function Home({ usuarioActivo, rolActivo, onLogin, onLogout }) {
       .slice(0, 12);
   }
 
-  const edadUsuario = calcularEdadActual(usuarioActivo);
+  const edadUsuario =
+    edadSesion.usuario === usuarioActivo
+      ? edadSesion.edad
+      : 0;
   const resenasDisponibles = todasResenas
     .filter((r) => r.peliculaEdad <= edadUsuario && r.texto && r.texto.trim())
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));

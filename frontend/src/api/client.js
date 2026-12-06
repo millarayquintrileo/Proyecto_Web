@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:3000/api";
+const API_URL = "/api";
 
 // ===== CENSURA DE PALABRAS =====
 
@@ -18,7 +18,7 @@ export function censurarTexto(texto) {
 
     textoFiltrado = textoFiltrado.replace(
       regex,
-      "❤︎".repeat(palabra.length)
+      palabra.length < 5 ? "❤ ❤" : "❤ ❤ ❤"
     );
   });
 
@@ -640,4 +640,64 @@ export async function eliminarPeliculaAdmin(id) {
       method: "DELETE"
     }
   );
+}
+// ===== EDAD DESDE LA SESION AUTENTICADA =====
+
+export async function obtenerFechaNacimientoSesion(usuarioEsperado) {
+  if (!usuarioEsperado) return "";
+
+  const res = await fetch(`${API_URL}/login/sesion`, {
+    credentials: "include",
+    cache: "no-store"
+  });
+
+  if (!res.ok) return "";
+
+  const data = await res.json();
+  const usuario = data.usuario;
+
+  if (
+    !usuario ||
+    usuario.usuario !== usuarioEsperado
+  ) {
+    return "";
+  }
+
+  return usuario.fechaNacimiento
+    ? String(usuario.fechaNacimiento).slice(0, 10)
+    : "";
+}
+
+export function calcularEdadDesdeFecha(fechaNacimiento) {
+  if (!fechaNacimiento) return 0;
+
+  const fecha = String(fechaNacimiento).slice(0, 10);
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+    return 0;
+  }
+
+  const nac = new Date(`${fecha}T00:00:00.000Z`);
+  const hoy = new Date();
+
+  if (
+    Number.isNaN(nac.getTime()) ||
+    nac.toISOString().slice(0, 10) !== fecha ||
+    nac > hoy
+  ) {
+    return 0;
+  }
+
+  let edad = hoy.getUTCFullYear() - nac.getUTCFullYear();
+
+  const mes = hoy.getUTCMonth() - nac.getUTCMonth();
+
+  if (
+    mes < 0 ||
+    (mes === 0 && hoy.getUTCDate() < nac.getUTCDate())
+  ) {
+    edad--;
+  }
+
+  return edad;
 }

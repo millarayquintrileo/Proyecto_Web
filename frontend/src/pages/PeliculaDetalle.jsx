@@ -12,6 +12,10 @@ import {
   agregarPeliculaLista
 } from "../api/client";
 import { Cargando, MensajeError, EstadoVacio } from "../components/EstadoUI";
+import {
+  obtenerFechaNacimientoSesion,
+  calcularEdadDesdeFecha
+} from "../api/client";
 
 function formatearTrailer(url) {
   if (!url) return "";
@@ -122,11 +126,18 @@ export default function PeliculaDetalle({ usuarioActivo }) {
       setResenas(resenasData);
 
       if (usuarioActivo) {
-        const perfil = await obtenerPerfil(usuarioActivo);
-        setEsFavorita(perfil.favoritos.some((f) => f.id === id));
-        const fecha = perfil.fechaNacimiento || localStorage.getItem("userBirthdate") || "";
+        setFechaNacimiento("");
+
+        const [perfil, fecha] = await Promise.all([
+          obtenerPerfil(usuarioActivo),
+          obtenerFechaNacimientoSesion(usuarioActivo)
+        ]);
+
+        setEsFavorita(
+          (perfil.favoritos || []).some((f) => f.id === id)
+        );
+
         setFechaNacimiento(fecha);
-        if (fecha) localStorage.setItem("userBirthdate", fecha);
       } else {
         setEsFavorita(false);
         setFechaNacimiento("");
@@ -139,50 +150,50 @@ export default function PeliculaDetalle({ usuarioActivo }) {
   };
 
   const cargarMisListas = async () => {
-  if (!usuarioActivo) {
-    setMisListas([]);
-    return;
-  }
+    if (!usuarioActivo) {
+      setMisListas([]);
+      return;
+    }
 
-  try {
-    const listas = await obtenerMisListas();
-    setMisListas(listas);
-  } catch (err) {
-    setErrorLista(err.message);
-  }
-};
+    try {
+      const listas = await obtenerMisListas();
+      setMisListas(listas);
+    } catch (err) {
+      setErrorLista(err.message);
+    }
+  };
 
   const manejarAgregarALista = async () => {
-  if (!listaSeleccionada) {
-    setErrorLista("Primero debes seleccionar una lista.");
-    return;
-  }
+    if (!listaSeleccionada) {
+      setErrorLista("Primero debes seleccionar una lista.");
+      return;
+    }
 
-  const lista = misListas.find(
-    (l) => l._id === listaSeleccionada
-  );
+    const lista = misListas.find(
+      (l) => l._id === listaSeleccionada
+    );
 
-  if (lista?.peliculas.some((p) => p.id === id)) {
-    setMensajeLista("Esta película ya está en esa lista.");
-    setErrorLista("");
-    return;
-  }
+    if (lista?.peliculas.some((p) => p.id === id)) {
+      setMensajeLista("Esta película ya está en esa lista.");
+      setErrorLista("");
+      return;
+    }
 
-  try {
-    setGuardandoLista(true);
-    setMensajeLista("");
-    setErrorLista("");
+    try {
+      setGuardandoLista(true);
+      setMensajeLista("");
+      setErrorLista("");
 
-    await agregarPeliculaLista(listaSeleccionada, id);
+      await agregarPeliculaLista(listaSeleccionada, id);
 
-    setMensajeLista("¡Película añadida correctamente!");
-    await cargarMisListas();
-  } catch (err) {
-    setErrorLista(err.message);
-  } finally {
-    setGuardandoLista(false);
-  }
-};
+      setMensajeLista("¡Película añadida correctamente!");
+      await cargarMisListas();
+    } catch (err) {
+      setErrorLista(err.message);
+    } finally {
+      setGuardandoLista(false);
+    }
+  };
 
   useEffect(() => {
     cargarDatos();
@@ -259,7 +270,7 @@ export default function PeliculaDetalle({ usuarioActivo }) {
 
   // Lógica original de restricción por edad (resenas.js + pelicula.html)
   const edadMinima = Number(pelicula.edad || 0);
-  const edadUsuario = obtenerEdadUsuario(fechaNacimiento);
+  const edadUsuario = calcularEdadDesdeFecha(fechaNacimiento);
   const esMenor = Boolean(usuarioActivo) && edadMinima > 0 && edadUsuario < edadMinima;
   const bloquearVisual = esMenor && !resenasDesbloqueadas;
   const etiquetaEdad = edadMinima === 0 ? "Todo Espectador" : `Clasificación +${edadMinima}`;
@@ -332,41 +343,41 @@ export default function PeliculaDetalle({ usuarioActivo }) {
               <h3>Añadir a una lista</h3>
 
               {misListas.length === 0 ? (
-              <p>Todavía no tienes listas. Puedes crear una desde tu perfil.</p>
+                <p>Todavía no tienes listas. Puedes crear una desde tu perfil.</p>
               ) : (
-            <>
-              <select
-                value={listaSeleccionada}
-                onChange={(e) => {
-                setListaSeleccionada(e.target.value);
-                setMensajeLista("");
-                setErrorLista("");
-                }}
-                style={{ margin: "4px", padding: "8px" }}
-              >
-              <option value="">Selecciona una lista</option>
-                {misListas.map((lista) => (
-                  <option key={lista._id} value={lista._id}>
-                    {lista.nombre}
-                  </option>
-                ))}
-                </select>
-              <button
-                type="button"
-                className="btn-revelar"
-                onClick={manejarAgregarALista}
-                disabled={guardandoLista || !listaSeleccionada}
-                style={{ margin: "4px" }}
-              >
-              {guardandoLista ? "Guardando..." : "Añadir película"}
-              </button>
-              </>
+                <>
+                  <select
+                    value={listaSeleccionada}
+                    onChange={(e) => {
+                      setListaSeleccionada(e.target.value);
+                      setMensajeLista("");
+                      setErrorLista("");
+                    }}
+                    style={{ margin: "4px", padding: "8px" }}
+                  >
+                    <option value="">Selecciona una lista</option>
+                    {misListas.map((lista) => (
+                      <option key={lista._id} value={lista._id}>
+                        {lista.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="btn-revelar"
+                    onClick={manejarAgregarALista}
+                    disabled={guardandoLista || !listaSeleccionada}
+                    style={{ margin: "4px" }}
+                  >
+                    {guardandoLista ? "Guardando..." : "Añadir película"}
+                  </button>
+                </>
               )}
               {mensajeLista && (
                 <p role="status">{mensajeLista}</p>
               )}
               {errorLista && (
-              <p role="alert">{errorLista}</p>
+                <p role="alert">{errorLista}</p>
               )}
             </div>
           )}

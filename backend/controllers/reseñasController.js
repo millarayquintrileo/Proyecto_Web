@@ -1,5 +1,6 @@
 const Resena = require('../models/esquemaReseña');
 const Pelicula = require('../models/Pelicula');
+const censurarTexto = require('../utils/censurarTexto');
 
 // CREAR RESEÑA
 exports.crearResena = async (req, res) => {
@@ -49,7 +50,7 @@ exports.crearResena = async (req, res) => {
       usuarioId: req.usuario.id,
       peliculaId: idPelicula,
       puntuacion,
-      texto: texto.trim()
+      texto: censurarTexto(texto.trim())
     });
 
     return res.status(201).json({
@@ -170,7 +171,7 @@ exports.actualizarResena = async (req, res) => {
       },
       {
         puntuacion,
-        texto: texto.trim()
+        texto: censurarTexto(texto.trim())
       },
       {
         new: true,
@@ -327,7 +328,7 @@ exports.actualizarResenaAdmin = async (req, res) => {
       id,
       {
         puntuacion,
-        texto: texto.trim()
+        texto: censurarTexto(texto.trim())
       },
       {
         new: true,

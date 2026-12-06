@@ -51,7 +51,7 @@ export default function Registro({ onLogin }) {
   const navigate = useNavigate();
 
   const manejarCambioUsuario = (e) => {
-    setUsuario(e.target.value.replace(/[^a-zA-Z0-9]/g, ""));
+    setUsuario(e.target.value.replace(/[^a-zA-Z0-9_.]/g, ""));
   };
 
   const manejarCambioSinEspacios = (setter) => (e) => {
@@ -115,9 +115,16 @@ export default function Registro({ onLogin }) {
       setMensaje({ texto: "El usuario debe tener entre 6 y 20 caracteres.", exito: false });
       return;
     }
-    if (!/^[a-zA-Z0-9]+$/.test(u)) {
+    if (!/^[a-zA-Z0-9_.]+$/.test(u)) {
       setMensaje({
-        texto: "El usuario solo puede contener letras y números.",
+        texto: "El usuario solo puede contener letras, números, puntos y guiones bajos.",
+        exito: false
+      });
+      return;
+    }
+    if (/\s/.test(clave)) {
+      setMensaje({
+        texto: "La contraseña no puede contener espacios.",
         exito: false
       });
       return;
@@ -204,7 +211,8 @@ export default function Registro({ onLogin }) {
             <input
               type="text"
               value={usuario}
-              onChange={manejarCambioSinEspacios(setUsuario)}
+              onChange={manejarCambioUsuario}
+              maxLength={20}
               placeholder="ej. cinefilo_777"
               required
               style={{ width: "100%", marginTop: "4px" }}
@@ -228,7 +236,8 @@ export default function Registro({ onLogin }) {
             <input
               type="password"
               value={clave}
-              onChange={manejarCambioSinEspacios(setClave)}
+              onChange={(e) => setClave(e.target.value)}
+              maxLength={20}
               placeholder="••••••"
               required
               style={{ width: "100%", marginTop: "4px" }}
@@ -285,7 +294,7 @@ export default function Registro({ onLogin }) {
               />
             </div>
           </div>
-          
+
 
           {mensaje.texto && (
             <p style={{ color: mensaje.exito ? "#4ade80" : "#f87171", margin: 0 }}>

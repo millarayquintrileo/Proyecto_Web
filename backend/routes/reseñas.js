@@ -3,6 +3,7 @@ const router = express.Router();
 
 const requiereAutenticacion = require('../middleware/autenticacion');
 const requiereAdmin = require('../middleware/autorizacion');
+const requiereEdadResena = require('../middleware/requiereEdadResena');
 
 const {
   crearResena,
@@ -27,10 +28,20 @@ router.delete('/admin/:id', requiereAutenticacion, requiereAdmin, eliminarResena
 router.get('/:peliculaId', obtenerResenas);
 
 // Crear una reseña
-router.post('/', requiereAutenticacion, crearResena);
+router.post(
+  '/',
+  requiereAutenticacion,
+  requiereEdadResena,
+  crearResena
+);
 
 // Actualizar una reseña propia
-router.put('/:id', requiereAutenticacion, actualizarResena);
+router.put(
+  '/:id',
+  requiereAutenticacion,
+  requiereEdadResena,
+  actualizarResena
+);
 
 // Eliminar una reseña propia
 router.delete('/:id', requiereAutenticacion, eliminarResena);

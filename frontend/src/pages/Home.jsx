@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/Header";
-import { obtenerPeliculas, obtenerResenas, obtenerUsuarios } from "../api/client";
+import {
+  obtenerPeliculas,
+  obtenerResenas,
+  obtenerEstadisticas,
+  obtenerPerfil
+} from "../api/client";
 import { Cargando, MensajeError } from "../components/EstadoUI";
 
 const CURIOSIDADES = [
@@ -360,10 +365,11 @@ function CarruselPeliculas({ titulo, subtitulo, idTitulo, peliculas, mensajeVaci
   );
 }
 
-export default function Home({ usuarioActivo, onLogin, onLogout }) {
+export default function Home({ usuarioActivo, rolActivo, onLogin, onLogout }) {
   const [peliculas, setPeliculas] = useState([]);
   const [todasResenas, setTodasResenas] = useState([]);
-  const [usuariosBackend, setUsuariosBackend] = useState([]);
+  const [estadisticas, setEstadisticas] = useState(null);
+  const [favoritosUsuario, setFavoritosUsuario] = useState([]);
   const [limiteResenas, setLimiteResenas] = useState(7);
   const [busqueda, setBusqueda] = useState("");
   const [genero, setGenero] = useState("todos");
@@ -382,14 +388,21 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
       setCargando(true);
       setError(null);
 
-      const [dataPelis, dataResenas, dataUsuarios] = await Promise.all([
-        obtenerPeliculas(),
-        obtenerResenas(),
-        obtenerUsuarios().catch(() => [])
-      ]);
+      const [dataPelis, dataResenas, dataEstadisticas, dataPerfil] =
+        await Promise.all([
+          obtenerPeliculas(),
+          obtenerResenas(),
+          obtenerEstadisticas(),
+          usuarioActivo
+            ? obtenerPerfil(usuarioActivo)
+            : Promise.resolve(null)
+        ]);
 
       setPeliculas(dataPelis);
-      setUsuariosBackend(dataUsuarios);
+      setEstadisticas(dataEstadisticas);
+      setFavoritosUsuario(
+        (dataPerfil?.favoritos || []).map((p) => p.id)
+      );
 
       const mapaPeliculas = new Map(
         dataPelis.map((p) => [p.id, p])
@@ -418,7 +431,7 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
 
   useEffect(() => {
     cargar();
-  }, []);
+  }, [usuarioActivo]);
 
   useEffect(() => {
     setLimiteResenas(7);
@@ -460,11 +473,6 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
     .sort((a, b) => (b.promedio ?? -1) - (a.promedio ?? -1))
     .slice(0, 12);
 
-  const usuariosGuardados = JSON.parse(localStorage.getItem("cinebit_usuarios") || "{}");
-
-  const favoritosUsuario = usuarioActivo
-    ? usuariosGuardados[usuarioActivo]?.favoritos || []
-    : [];
   const setFavoritos = new Set(favoritosUsuario);
 
   let recomendadas = [];
@@ -491,19 +499,19 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
         );
         return { ...p, puntajeAfinidad };
       })
-      .filter(
-        (p) =>
-          p.puntajeAfinidad > 0 &&
-          p.promedio != null &&
-          p.promedio >= UMBRAL_MEJOR_VALORADAS
-      )
+      .filter((p) => p.puntajeAfinidad > 0)
       .sort((a, b) => {
-        const notaA = a.promedio ?? -1;
-        const notaB = b.promedio ?? -1;
-        if (notaB !== notaA) return notaB - notaA;
         if (b.puntajeAfinidad !== a.puntajeAfinidad) {
           return b.puntajeAfinidad - a.puntajeAfinidad;
         }
+
+        const notaA = a.promedio ?? -1;
+        const notaB = b.promedio ?? -1;
+
+        if (notaB !== notaA) {
+          return notaB - notaA;
+        }
+
         return b.cantidadResenas - a.cantidadResenas;
       });
 
@@ -532,21 +540,11 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
   const edadUsuario = calcularEdadActual(usuarioActivo);
   const resenasDisponibles = todasResenas
     .filter((r) => r.peliculaEdad <= edadUsuario && r.texto && r.texto.trim())
-    .sort((a, b) => Number(b.estrellas || 0) - Number(a.estrellas || 0));
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-  
-  const totalFavoritos = Object.values(usuariosGuardados).reduce(
-    (acc, datos) => acc + (Array.isArray(datos?.favoritos) ? datos.favoritos.length : 0),
-    0
-  );
 
-  const autoresResenas = new Set(
-    todasResenas.map((r) => r.usuarioId?._id || r.usuarioId || r.autor).filter(Boolean)
-  );
-  const totalUsuarios =
-    usuariosBackend.length > 0
-      ? usuariosBackend.length
-      : Math.max(Object.keys(usuariosGuardados).length, autoresResenas.size, usuarioActivo ? 1 : 0);
+  const totalFavoritos = estadisticas?.totalFavoritos ?? 0;
+  const totalUsuarios = estadisticas?.totalUsuarios ?? 0;
 
   const curiosidadActual = curiosidadesMezcladas[indiceCuriosidad];
   const peliCuriosidad = peliculas.find((p) => p.id === curiosidadActual.id);
@@ -592,6 +590,12 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
         {usuarioActivo && (
           <Link to="/perfil" className="boton-rincon">
             <span aria-hidden="true">★</span> Mi rincón cinéfilo <span aria-hidden="true">›</span>
+          </Link>
+        )}
+        {rolActivo === "admin" && (
+          <Link to="/admin" className="boton-rincon">
+            <span aria-hidden="true">⚙</span> Administración
+            <span aria-hidden="true"> ›</span>
           </Link>
         )}
       </nav>
@@ -713,7 +717,7 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
               />
               <CarruselPeliculas
                 titulo="RECOMENDADAS PARA TI"
-                subtitulo="Explora nuevas películas; tus favoritos y calificaciones ayudarán a personalizar esta sección"
+                subtitulo={subtituloRecomendadas}
                 idTitulo="tituloRecomendadas"
                 peliculas={recomendadas}
               />
@@ -723,11 +727,9 @@ export default function Home({ usuarioActivo, onLogin, onLogout }) {
 
         {/* Columna derecha: Reseñas populares */}
         <aside className="inicio-lateral inicio-resenas" aria-labelledby="tituloResenasPopulares">
-          <h2 id="tituloResenasPopulares">Reseñas populares</h2>
+          <h2 id="tituloResenasPopulares">Reseñas recientes</h2>
           <p className="inicio-ayuda">
-            {resenasDisponibles.length > 0
-              ? "Destacadas según sus estrellas."
-              : "Las opiniones más destacadas de la comunidad"}
+            Últimas opiniones de nuestra comunidad.
           </p>
 
           <div className="inicio-lista-resenas">
